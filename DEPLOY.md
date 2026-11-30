@@ -3,7 +3,8 @@
 Target: `baidu/ERNIE-5.5-Flash-Preview` (FP8 + MXFP4 experts, 155 GB) on dgx0 + dgx1
 (GB10, SM121, 121 GiB unified memory each), tensor parallel 2 over the ConnectX-7
 RoCEv2 link, vLLM 0.32.0 with the Baidu plugin and SM121 patches. Research notes
-are in `README.md`.
+are in `README.md`; the current state, open questions and the next-phase plan are in
+`HANDOFF.md`.
 
 ## Where the pieces come from
 
