@@ -1,111 +1,113 @@
 # Handoff: ERNIE-5.5-Flash-Preview on two DGX Sparks
 
-Date: 2026-11-30. Repo state: commit `c02bf4e` on `main`; the same files are on
-dgx0 in `~/ernie-5.5-flash-2x-dgx-spark/` (deployment subset, no `bench/`).
-Service is up since 15:02 on `http://127.0.0.1:8898/v1`, model
-`baidu/ERNIE-5.5-Flash-Preview`, thinking in the `reasoning` field.
+Date: 2026-12-01. Repo state: see `git log` on `main`; the deployment subset
+(compose, env, scripts, patches) is on dgx0 in `~/ernie-5.5-flash-2x-dgx-spark/`.
+Service runs image `ernie55-dual-spark:v0.3.0-gb10` with `NUM_SPEC_TOKENS=5`
+on `http://127.0.0.1:8898/v1`, model `baidu/ERNIE-5.5-Flash-Preview`,
+thinking in the `reasoning` field.
 
 ## Goal
 
 Phase 1 (done): make the deployment correct, observable and reproducible.
-Phase 2 (next): decode performance. Target is single-stream speed on code and
-chat; today 60-79 tok/s on code, 34 tok/s on prose, ~100 tok/s aggregate at C=8.
+Phase 2 (in progress): decode performance for single-stream code and chat.
 
 ## What the system is
 
 - dgx0 (head, rank 0, `10.0.0.1`, also the desktop node) + dgx1 (worker, rank 1,
   `10.0.0.2`), GB10 / SM121, 121 GiB unified memory each, ConnectX-7 RoCEv2.
 - vLLM 0.32.0 + Baidu `vLLM-ERNIE` plugin (`ba322a5`) + Xdd-xund v0.3.0 SM121
-  patch set (`patches/patch_gb10_ernie55.py`), image `ernie55-dual-spark:v0.3.0-gb10`
-  built from `nvcr.io/nvidia/pytorch:26.07-py3`.
-- DSpark speculative decoding, k=7, FlashIndexer on, TP=2 over NCCL (RING_LL).
-- Model: 43 layers (42 MoE), 512 experts, top-10, hidden 4096, MLA (kv_lora 512,
-  q_lora 1024), FP8 + MXFP4 experts, 80.51 GiB weights per node.
+  patch set, nine patches (`patches/patch_gb10_ernie55.py`).
+- DSpark speculative decoding (3-layer block draft, trained block size 7),
+  k=5, FlashIndexer on, TP=2 over NCCL (RING_LL).
+- Model: 43 layers (36 HCA + 6 DSA sparse-attention, layer 0 dense), 512
+  experts, top-10, hidden 4096, FP8 dense + MXFP4 experts (3.55 MB per expert
+  per rank), 80.51 GiB weights per node, bf16 `lm_head` (824 MB per rank).
 
-## Done this session (three commits)
+## Done in this session (2026-11-30 evening to 12-01)
 
-1. `c944621` baseline import (the directory was not under git before).
-2. `ec40372` fixes and tooling:
-   - vLLM 0.32 renamed `reasoning_content` to `reasoning` in messages and stream
-     deltas. The bench and the smoke script read only the old name, so thinking
-     looked buffered until `</ernie:think>`. Fixed (old name kept as fallback).
-   - `GPU_MEMORY_UTILIZATION` 0.86 -> 0.8776 (vLLM 0.32 profiles CUDA-graph memory
-     before sizing the KV cache, so 0.86 behaved like 0.8424).
-   - `TORCH_PROFILER_DIR` (default on) -> `--profiler-config`; `MBX_LOAD_DROP_CACHE`
-     and `SAFETENSORS_PREFETCH_THREADS` pass through compose; all three are in
-     `FORWARDED_VARS` so shell overrides reach the worker.
-   - bench: HTTP error bodies printed, new `code` section, `step ms` column
-     (TPOT x accepted/step), `--tag`.
-   - New `scripts/profile-ernie.sh`, `scripts/sweep-spec-tokens.sh`.
-   - Removed `shm_size` (ignored under `ipc: host`), a dead Dockerfile ENV and the
-     `--cudagraph-capture-sizes` candidate (default sizes already cover 8..64).
-3. `c02bf4e` validation and analysis:
-   - Restart verified: KV 19.45 GiB / 391,552 tokens per node (was 15.02 GiB /
-     341,418), no OOM during capture.
-   - `scripts/trace_summary.py` + profiler run on both ranks: the decode-step budget
-     below.
-   - `check-prereqs.sh`: capture `docker info` before grepping (a transient non-zero
-     exit under `pipefail` produced a false FAIL once).
-   - DEPLOY.md rewritten where it was wrong (loader, KV numbers, start times).
+1. **k sweep with a cost model.** Bench `step_ms` now includes the bonus token
+   (`TPOT x (1 + accepted/step)`; the old value understated the step by
+   25-40%) and the bench prints the per-position acceptance
+   `P(>=i drafts accepted)` from `/metrics`, which gives E[tokens/step] for
+   every k from one run. Findings (`results/bench-*-k3b.md`, `-k5.md`,
+   `-k7b.md`):
+   - Step time depends on k only: `~54 + 3.1 k` ms at C=1 (k=3: 62, k=5: 70,
+     k=7: 75 ms); at C=4 roughly 1.6x that.
+   - Per-position acceptance does not depend on k (k=3 and k=7 runs agree on
+     positions 1-3 within noise), so tok/s(k) = E_k / step(k).
+   - Greedy code keeps accepting at position 7 (0.90, 0.76, 0.66, 0.55, 0.41,
+     0.34, 0.30); prose and thinking collapse after position 3 (0.71, 0.43,
+     0.23, 0.11, 0.04, 0.01, 0.01). Code wants k=7 (+4% over k=5), prose and
+     chat want k=3 (+4-10% over k=5), k=5 is the geometric-mean compromise for
+     "code + chat" and is now the default. The earlier "34 tok/s on prose at
+     k=7" was a hard text sample, not a k effect.
+   - Accepted-per-step numbers from single runs swing +-30% with the text;
+   compare step times and per-position rates, not one run's tok/s.
+2. **Router gate GEMM: diagnosed, fix reverted.** The plugin builds the MoE
+   `GateLinear` with `params_dtype=float32`, an upcast of the bf16 checkpoint
+   tensors. On GB10 every specialized router kernel in vLLM 0.32's `GateLinear`
+   is gated out, so the gate falls to a fp32 `F.linear` whose `gemmSN` Gemv
+   takes 120 us for 17 MB and sits on the critical path of every MoE layer
+   (gate and `fc1_latent_proj` run in parallel; the gate is the longer one).
+   A patch that kept the weight bf16 (enabling the cuBLAS
+   `torch.mm(..., out_dtype=float32)` tier, 65 us) cut step time 2-9% at k=5
+   and passed the smoke test and a whole quick bench, but **image
+   `v0.3.1-gb10` is broken**: any batch below 16 tokens replayed through the
+   piecewise CUDA graphs segfaults in `cudaGraphLaunch` on both ranks (a
+   3-token prompt; the 9-token prefill tail chunk of a 16K prompt; 24- and
+   40-token prompts are fine). Reproduced at k=7 and k=5, never on v0.3.0.
+   Patch removed, image tag back to `v0.3.0-gb10`; do not use the v0.3.1 image
+   still present on both nodes. The safe route to the same gain is a Triton
+   bf16 x bf16 -> fp32 GEMV for the router (M<=16, N=1024, K=4096).
+   vLLM's crash dump (`dump_input.py` line in the engine log) gives the exact
+   `SchedulerOutput` of the dying step.
+3. **Trace re-analysis** (`scripts/step_budget.py`, new; budget in DEPLOY.md):
+   the "cutlass::Kernel2 68 us p90 tail" was two 3.3 ms `lm_head` GEMVs per
+   step (6.6 ms, 9%), not the indexer; the dense GEMM family is at the
+   bandwidth ceiling only for the 16.8 MB projections, the N=2048 ones
+   (`fc1/fc2_latent_proj`, shared expert) run at ~155 GB/s (11 ms/step of
+   headroom); TinyDecode is selected for M<=3 by design (patch 7), so it never
+   runs at k>=3; `draft_sample_method` is moot for T=0 traffic (the gumbel
+   kernel does a plain argmax at temperature 0).
+4. **Adaptive verification (per-request k) is blocked on GB10.** vLLM 0.32 has
+   `speculative_config.enable_adaptive_verification` for dspark (confidence
+   head is in the checkpoint: `model.mtp.confidence_head.projection`), but
+   `DeepseekV32IndexerBackend.supports_device_cpu_query_lens_mismatch` gates
+   on capability family 100 or 90 and the SM120 sparse-MLA metadata builder
+   reports no varlen cudagraph bound, so the manager raises at startup. A
+   kernel/builder port, not a flag.
+5. Tooling: SSH key for `user@head-node` installed (the sweep script
+   works as designed); `IMAGE` added to `FORWARDED_VARS` so an image override
+   reaches the worker; `.env.ernie.example` carries the new defaults and the
+   k rationale.
 
-## Verified numbers (2026-11-30)
+## Verified numbers (2026-12-01, image v0.3.0, k=5, full matrix)
 
 | Metric | Value |
 | --- | --- |
-| Warm start to `/v1/models` | 13.3 min: head loads 128 shards in 581 s, worker in 167 s, CUDA graphs 28 s, profile + KV + warmup 64 s |
-| Cold start (empty JIT cache) | ~20 min |
-| KV cache per node at 0.8776 | 19.45 GiB, 391,552 tokens, 2.99x at 131K context |
-| Greedy code prompt, C=1 | 59.6-78.8 tok/s, acceptance 52-91% (3.6-7.4 tokens/step), step 60-93 ms |
-| Greedy corpus text, C=1 | 34 tok/s, acceptance 22% (2.55 tokens/step), step ~75 ms |
-| Greedy code, C=2 / C=4 / C=8 | 135 / 207 / 290 tok/s aggregate |
-| Corpus text, C=2 / C=4 / C=8 | 60 / 75 / 100 tok/s aggregate |
-| Chat (thinking on), C=4 / C=8 | 68 / 100 tok/s aggregate; first `reasoning` delta ~0.3 s, first `content` after ~360 thinking tokens |
-| Prefill, C=1 | 1,800-2,000 tok/s from 1K to 128K; 130K prompt TTFT 72 s |
-| Needle, 3 pass phrases | 3/3 at 32K and 64K; the 21:45 run's 400s at 130K did not reproduce |
-| ITL p99 at C=8 | ~1.1 s: new requests' 2048-token prefill blocks decode (chunked prefill) |
+| Warm start to `/v1/models` | 13.0-13.5 min (unchanged) |
+| Greedy code prompt, C=1 | 65.0 tok/s, 4.7 tokens/step, 72 ms/step (quick runs 58-65) |
+| Greedy code prompt, C=4 | 132 tok/s aggregate |
+| Greedy corpus text, C=1 / C=2 / C=4 / C=8 | 39.2 / 53.0 / 82.2 / 119.7 tok/s aggregate; 2.8 tokens/step, 71 ms/step at C=1 |
+| Chat (thinking on), C=4 / C=8 | 76.1 / 116.0 tok/s aggregate; first `reasoning` 1.5-1.9 s, first `content` after ~300 thinking tokens |
+| Prefill, C=1, 1K..130K | 1,330-2,050 tok/s; 130K TTFT 70 s |
+| Needle, 3 pass phrases, 32K / 64K / 130K | 3/3 at every depth (first recorded 130K pass) |
+| Step time at C=1, k=3 / 5 / 7 | 62 / 70 / 75 ms |
 
-Bench results live in `results/` (`bench-<stamp>[-tag].md|json`).
-
-## Decode step budget (k=7, code prompt, ~70 ms, GPU-bound, ranks symmetric)
-
-| Kernel | calls/step | p50 | per step | share |
-| --- | ---: | ---: | ---: | ---: |
-| MoE expert GEMM `b12x MoEDynamicKernelSitu` (MXFP4) | 42 | 625 us | 27.0 ms | 38% |
-| dense FP8 GEMM `deep_gemm sm120_fp8_fp4` (MLA projections, shared expert) | 390 | 46 us | 23.9 ms | 34% |
-| `cutlass::Kernel2` (indexer GEMMs; 2 us p50, 68 us p90 tail) | 140 | 2 us | 9.2 ms | 13% |
-| NCCL all-reduce RING_LL (2 per layer + 6 per draft step) | 174 | 27 us | 6.9 ms | 10% |
-| DSpark draft GEMV (cuBLAS; 3 layers x 7 draft steps x 2) | 41 | 119 us | 4.9 ms | 7% |
-| sparse MLA, Markov draft, norm/quant, routing, elementwise | | | ~8 ms | 11% |
-
-GPU busy is 114% of the span, so the step is not CPU- or network-bound. The two
-GEMM families run near the LPDDR5X ceiling (625 us is ~27 distinct experts x
-6.3 MB at ~270 GB/s; 61 us is ~16 MB of FP8 at the same rate). Step cost is
-therefore the bytes read per step: ~13 GB per rank for an 8-token verify (10 of
-512 experts per token, so 8 tokens touch 2-3x the experts of one token) against
-~7 GB for a 1-token step. Hyperflare's 22 ms/step (no draft) is not reachable at
-k=7; spec decoding still wins on code (3.7 tokens per 65 ms) and loses on prose.
+Raw table: `results/bench-20261201-020701-k5-v030-full.md`. Earlier matrices: k=7
+on v0.3.0 in `results/bench-20261129-214538.md`; the k sweep quick runs are
+tagged `k7b`, `k5`, `k3b` (v0.3.0) and `k5-gatebf16` (the reverted v0.3.1 image);
+the v0.3.1 prefill crash is in `results/bench-20261201-011058-k5-v031-prefill.md`
+(the k=7 crash on the 3-token prompt happened before the bench started; its
+scheduler dump is in the engine log of that container).
 
 ## Open question: the head loads 3.5x slower than the worker
 
-Same loader path on both ranks: `--load-format auto` -> `hf` -> `safe_open` mmap +
-`get_tensor` -> `param.copy_()` -> `cuMemcpyHtoDAsync_v2`. No prefetch runs
-(`lazy` never prefetches; auto-prefetch is off on EXT4). `py-spy --native` on the
-head: main thread 97% CPU inside `cuMemcpyHtoDAsync_v2`, utime 462 s / stime 50 s,
-351 major faults/s (the driver spin-waits while mmap pages fault from NVMe). The
-worker: utime 161 s / stime 74 s. Ruled out: core type (thread on an X925 core),
-desktop (both nodes run gdm), kernel/disk settings (identical), raw cold read
-speed (0.5-0.8 GB/s on both), single-core memory bandwidth (22 GiB/s on both).
-Loaded shards are not resident after the load on either node
-(`MBX_LOAD_DROP_CACHE=1` is effective), so every start is cold.
-
-Experiments, one restart each, in this order:
-1. Role swap: run the launcher from dgx1 (copy the repo there, swap `HEAD_IP`,
-   `WORKER_IP`, `WORKER_SSH`, `MASTER_ADDR` in `.env.ernie`). Tells whether the
-   slow copy path follows the node or the rank.
-2. `MBX_LOAD_DROP_CACHE=0 scripts/start-ernie.sh` (pages stay cached for the
-   next start; watch `free -g` during the load).
-3. Expose `--safetensors-load-strategy` (`eager` reads with `read()`, `prefetch`
-   reads with 8 threads first) and compare the head's 581 s.
+Unchanged; see DEPLOY.md ("Known follow-up"). Every restart costs ~13.3 min
+(581 s of it the head's shard load). Experiments, one restart each: role swap
+(swap `HEAD_IP`, `WORKER_IP`, `WORKER_SSH`, `MASTER_ADDR` in `.env.ernie`),
+`MBX_LOAD_DROP_CACHE=0`, `SAFETENSORS_PREFETCH_THREADS=8` with
+`--safetensors-load-strategy prefetch`.
 
 ## How to operate
 
@@ -113,47 +115,60 @@ Experiments, one restart each, in this order:
   (pre-flight, sync, worker first, poll, smoke), `stop-ernie.sh`, `status-ernie.sh`,
   `logs-ernie.sh [head|worker|both]`, `smoke-ernie.sh`, `check-prereqs.sh`,
   `build-image.sh`, `profile-ernie.sh [max_tokens] [prompt]`.
-- Shell overrides of the `FORWARDED_VARS` in `scripts/lib.sh` reach both ranks:
-  `NUM_SPEC_TOKENS=5 scripts/start-ernie.sh --skip-check --no-smoke`.
+- Shell overrides of the `FORWARDED_VARS` in `scripts/lib.sh` (now including
+  `IMAGE`) reach both ranks: `NUM_SPEC_TOKENS=7 scripts/start-ernie.sh --skip-check --no-smoke`.
+  Launch long remote jobs detached: `ssh -n host 'cd dir && VAR=x nohup scripts/start-ernie.sh ... > /tmp/x.log 2>&1 < /dev/null & disown'`.
 - Bench runs on the workstation: `cd bench && uv run python bench_ernie.py --quick
-  --tag <tag> [decode code prefill chat needle]`. `--tag k5` style for sweeps.
-- k sweep: `scripts/sweep-spec-tokens.sh 3 5 7` from the workstation (needs SSH to
-  the head without a password, or run the steps by hand).
+  --tag <tag> [decode code prefill chat needle]`. Use `PYTHONUNBUFFERED=1` when
+  redirecting to a file. The `step` column is the bonus-inclusive step time.
+- k sweep: `scripts/sweep-spec-tokens.sh 3 5 7` from the workstation.
 - Profiler: `scripts/profile-ernie.sh 128` prints the per-step budget for both
-  ranks; traces stay in `$CACHE_DIR/profile` on each node.
-- Access from the workstation: no SSH key is installed for `user@head-node`;
-  `sshpass` with the password in `~/.agents/mems/machines.md` works. dgx0 -> dgx1
-  is key-based. `ssh ... 'bash -s' < script` breaks when the script calls
-  `stop-ernie.sh` (its inner `ssh` eats stdin): copy the script with `scp` first.
-- `py-spy` was pip-installed into the running container for the loader diagnosis
-  (`docker exec -i --privileged "$CONTAINER_NAME" bash -s < script`, needs
-  `--privileged` because `ptrace_scope=1`); it is gone after the next `--force-recreate`.
-- Pi reads `reasoning` from this endpoint (verified).
+  ranks; `scripts/step_budget.py TRACE` adds the router-gate kernel sequence.
+- Access from the workstation: key-based SSH to `user@head-node` works;
+  dgx0 -> dgx1 is key-based. `ssh ... 'bash -s' < script` breaks when the script
+  calls `stop-ernie.sh` (its inner `ssh` eats stdin): copy the script first.
+- Rebuilds are cached on dgx0 (`scripts/build-image.sh`, ~1 min build + ~5 min
+  stream to dgx1 for a patch-only change).
 
-## Next (phase 2, ordered by expected gain)
+## Next (phase 2, ordered by expected gain per restart)
 
-1. k sweep 3 / 5 / 7 with the bench's `step` column. Prediction: k=3 cuts the MoE
-   expert reads and removes 4 draft steps, step ~45-50 ms; prose and chat gain
-   most, code about even. Pick per-workload defaults if the plugin allows, else
-   the best single k.
-2. Decode-step follow-ups from the trace: identify the 68 us p90 tail of
-   `cutlass::Kernel2` (indexer GEMM?), check whether b12x `TinyDecode` is ever
-   selected for decode batches of 8 (`MoEDynamicKernelSitu` is the only MoE kernel
-   in the trace), and measure `--linear-backend` alternatives for M<=8.
-3. torch.compile: `compilation_config.mode` is `NONE` because the plugin model
-   does not opt in. `fuse_allreduce_rms` and `fuse_norm_quant` would cut the 10%
-   NCCL share and the small-kernel tail; needs the plugin model marked
-   `support_torch_compile` and a careful A/B (risk: silent numeric drift).
-4. Loader experiments above (every restart costs 13 min today).
-5. `MAX_NUM_BATCHED_TOKENS` 16384 for prefill (peak activation grows; KV shrinks).
-6. Low priority: `NCCL_PROTO=LL` only, `draft_sample_method` greedy for T=0 traffic.
+1. **Dense small-N GEMMs** (11 ms/step, 17%): the deep_gemm `sm120_fp8_fp4`
+   templates for N=2048, M<=8 run at 39 us for 4-8 MB. Check deep_gemm's
+   config selection for SM120 at tiny M (BLOCK_N, stages, split-K), or route
+   those layers to a bandwidth-bound GEMV. Measure with `scripts/step_budget.py`.
+2. **Router gate GEMV** (~2.5 ms/step exposed, 3%): a Triton bf16 x bf16 ->
+   fp32 GEMV (M<=16, N=1024, K=4096, ~8.4 MB, target ~35 us instead of 120)
+   replacing the fp32 `F.linear` fallback of `GateLinear` on family 120. Do
+   not use cuBLAS `out_dtype` for it (segfault under piecewise graphs, see
+   above). Any kernel change needs the piecewise-graph check: a 3-token
+   prompt, a 9-token prompt, the smoke prompt, and a 16K prompt.
+3. **FP8 `lm_head`** (~3 ms/step, 5%): quantize at load (per-channel e4m3),
+   A/B greedy outputs and the needle tests; revert on quality loss.
+4. **torch.compile** for the ~12 ms long tail: `compilation_config.mode` is
+   `NONE` because the plugin model does not opt in; `fuse_allreduce_rms` and
+   `fuse_norm_quant` need `support_torch_compile` on the plugin model and a
+   careful A/B.
+5. Loader experiments above (every restart costs 13 min).
+6. `MAX_NUM_BATCHED_TOKENS` 16384 for prefill (peak activation grows; KV shrinks).
+7. Per-request k on GB10: port varlen support to the SM120 sparse-MLA builder
+   and the FlashIndexer, then `enable_adaptive_verification`.
+8. Low priority: `NCCL_PROTO=LL` only or a single HCA for the 32 us all-reduces.
 
 ## Risks
 
-- Any change to `vllm`, `b12x` or the plugin version needs an image rebuild; the
-  patch script aborts when an anchor no longer matches exactly once.
+- `ernie55-dual-spark:v0.3.1-gb10` on both nodes is the broken gate-bf16
+  image; the env files point at `v0.3.0-gb10`. Delete it before the next
+  rebuild reuses the tag.
+- A kernel change can pass every decode test and still die on the piecewise
+  CUDA graphs that only small batches replay (prompts under ~96 tokens, prefill
+  tail chunks); the quick bench never sends one. The engine log's
+  `dump_input.py` line shows the dying step's `SchedulerOutput`.
+- Any change to `vllm`, `b12x` or the plugin version needs an image rebuild;
+  the patch script aborts when an anchor no longer matches exactly once.
 - `GPU_MEMORY_UTILIZATION=0.8776` leaves ~6 GiB free at startup on the head; the
   desktop on dgx0 shares the same memory. Lower to 0.86 on OOM.
+- Step-time measurements at C=4 vary +-10% between runs (123 vs 143 ms at
+  k=7); compare same-concurrency runs and prefer C=1 for kernel A/Bs.
 - The 130K needle and prefill cases failed with 400 once (21:45 on 2026-11-29) and
   passed on replay; the bench now prints the response body.
 - `TORCH_PROFILER_DIR` is on by default, which logs a "ONLY for local development"

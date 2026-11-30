@@ -1,0 +1,149 @@
+{
+  "api": "http://127.0.0.1:8898",
+  "model": "baidu/ERNIE-5.5-Flash-Preview",
+  "quick": true,
+  "tag": "k7",
+  "results": [
+    {
+      "label": "decode-greedy-C1",
+      "concurrency": 1,
+      "n": 2,
+      "wall_s": 43.08134870801587,
+      "prompt_tokens": 2049,
+      "completion_tokens": 2048,
+      "agg_tps": 47.537973193001314,
+      "per_stream_tps": 47.60152209957692,
+      "ttft_p50_ms": 1440.6485204817727,
+      "ttft_p99_ms": 1623.9604403753765,
+      "visible_ttft_p50_ms": 1440.6485204817727,
+      "visible_ttft_p99_ms": 1623.9604403753765,
+      "answer_ttft_p50_ms": 1440.6485204817727,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 19.64791037386032,
+      "itl_p99_ms": 90.52001701667905,
+      "accept_pct": 40.5607476635514,
+      "accepted_per_step": 2.839252336448598,
+      "step_ms": 55.785375435315565,
+      "steps": 535.0,
+      "ttft_s_list": [
+        1.25,
+        1.63
+      ],
+      "e2e_s_list": [
+        20.76,
+        22.32
+      ],
+      "samples": [
+        ".\n What have you to confess?\"\n\n \"It's hard to express the inexpressible!\" I answered.\n\n \"Well, then, there is the violin. I play myself, and I should be\n very happy if you could come round one evening",
+        ". Anatomy.--Accurate, but unsystematic.\n 9. Sensational Literature.--Immense. He appears to know every detail\n of every horror perpetrated in the century.\n 10. Plays the violin well.\n 11. Is an expert"
+      ]
+    },
+    {
+      "label": "decode-greedy-C4",
+      "concurrency": 4,
+      "n": 4,
+      "wall_s": 50.87656679190695,
+      "prompt_tokens": 2049,
+      "completion_tokens": 4096,
+      "agg_tps": 80.50857709706072,
+      "per_stream_tps": 22.83162397547971,
+      "ttft_p50_ms": 1347.0287500531413,
+      "ttft_p99_ms": 2961.0474506043824,
+      "visible_ttft_p50_ms": 1347.0287500531413,
+      "visible_ttft_p99_ms": 2961.0474506043824,
+      "answer_ttft_p50_ms": 1347.0287500531413,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 41.430230511278225,
+      "itl_p99_ms": 137.6297666458413,
+      "accept_pct": 28.167994207096307,
+      "accepted_per_step": 1.9717595944967414,
+      "step_ms": 81.69045451282447,
+      "steps": 1381.0,
+      "ttft_s_list": [
+        0.32,
+        0.81,
+        1.89,
+        2.99
+      ],
+      "e2e_s_list": [
+        42.52,
+        43.37,
+        43.56,
+        50.87
+      ],
+      "samples": [
+        ".\n What have you to confess now? It's just as well for two fellows to\n know the worst of one another before they begin to live together.\"\n\n \"I am afraid that I keep my hand in,\" I said. \"I've had my j",
+        ". Anatomy.--Accurate, but unsystematic.\n 9. Sensational Literature.--Immense. He appears to know every detail\n of every horror perpetrated in the century.\n 10. Plays the violin well.\n 11. Is an expert"
+      ]
+    },
+    {
+      "label": "code-greedy-C1",
+      "concurrency": 1,
+      "n": 1,
+      "wall_s": 17.134556959033944,
+      "prompt_tokens": 24,
+      "completion_tokens": 1024,
+      "agg_tps": 59.76226887267786,
+      "per_stream_tps": 59.766975768511365,
+      "ttft_p50_ms": 191.99741701595485,
+      "ttft_p99_ms": 191.99741701595485,
+      "visible_ttft_p50_ms": 191.99741701595485,
+      "visible_ttft_p99_ms": 191.99741701595485,
+      "answer_ttft_p50_ms": 191.99741701595485,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 16.560322702825907,
+      "itl_p99_ms": 81.4732006052509,
+      "accept_pct": 51.971557853910795,
+      "accepted_per_step": 3.6380090497737556,
+      "step_ms": 60.24660386005443,
+      "steps": 221.0,
+      "ttft_s_list": [
+        0.19
+      ],
+      "e2e_s_list": [
+        17.13
+      ],
+      "samples": [
+        " The cache should support `get(key)` and `put(key, value)` operations, both with O(1) time complexity. Include a test suite that verifies correctness, eviction order, and edge cases.\n**Solution Overvi"
+      ]
+    },
+    {
+      "label": "chat-C4",
+      "concurrency": 4,
+      "n": 4,
+      "wall_s": 39.4833007089328,
+      "prompt_tokens": 2073,
+      "completion_tokens": 2048,
+      "agg_tps": 51.870030195744384,
+      "per_stream_tps": 16.591273788293513,
+      "ttft_p50_ms": 5049.945770995691,
+      "ttft_p99_ms": 5051.416471255943,
+      "visible_ttft_p50_ms": 5050.495270988904,
+      "visible_ttft_p99_ms": 5051.920609327499,
+      "answer_ttft_p50_ms": 12996.296999976039,
+      "reasoning_tokens": 314,
+      "tpot_p50_ms": 50.13659454512168,
+      "itl_p99_ms": 159.42249994259328,
+      "accept_pct": 21.69247009148487,
+      "accepted_per_step": 1.5184729064039408,
+      "step_ms": 76.13106043612689,
+      "steps": 812.0,
+      "ttft_s_list": [
+        1.15,
+        5.05,
+        5.05,
+        5.05
+      ],
+      "e2e_s_list": [
+        27.28,
+        29.0,
+        30.16,
+        39.48
+      ],
+      "samples": [
+        "The user has pasted a chunk of text from A Study in Scarlet (Conan Doyle), chapter 4 \"A Visit to Friend Erskine\" \u2014 actually it's Part I, Chapter 4 \"A Bird on the Fence\"... let me recall. Part I Chapte",
+        "The user has pasted a chunk of text from A Study in Scarlet (Conan Doyle) \u2014 Chapter II/III. There's no actual instruction or question. The message is just the text. My previous turn was an odd acknowl"
+      ]
+    }
+  ]
+}

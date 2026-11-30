@@ -105,7 +105,7 @@ medium and high.
 | `GPU_MEMORY_UTILIZATION` | `0.8776` | Verified 2026-11-30: 19.45 GiB KV per node (391,552 tokens, 2.99x at 131K) with no OOM during CUDA-graph capture. vLLM 0.32 profiles CUDA-graph memory before sizing the KV cache, so 0.86 now behaves like 0.8424 on older releases (15.02 GiB, 341,418 tokens). Lower to 0.86 or 0.85 on OOM. |
 | `MAX_MODEL_LEN` | `131072` | tedngai reached 400000 at 0.85 with `MAX_NUM_SEQS=3`. |
 | `MAX_NUM_SEQS` / `MAX_NUM_BATCHED_TOKENS` | `8` / `8192` | Peak activation memory scales with the batched-token budget; 16384 roughly doubles the 5.4 GiB profiling peak. |
-| `NUM_SPEC_TOKENS` | `7` | DSpark draft block. One verify step costs 60-95 ms and does not shrink when fewer drafts are accepted; k=7 accepts 91% (7.4 tokens/step) on greedy code but only 1.5-2.0 tokens/step on prose and chat. tedngai measured 5 as best for sampled chat. Sweep with `scripts/sweep-spec-tokens.sh`. |
+| `NUM_SPEC_TOKENS` | `5` | DSpark draft block (the draft was trained with block size 7). One verify step costs about `54 + 3.1 k` ms at C=1 whatever the acceptance is (k=3: 62, k=5: 70, k=7: 75 ms). The per-position acceptance does not depend on k (measured 2026-12-01, `results/bench-*-k3b/k5/k7b.md`): greedy code keeps ~0.30 at position 7, prose and thinking fall to ~0.02 after position 4. So code wants k=7 (+4% over k=5), prose and chat want k=3 (+4-10% over k=5), and k=5 is the single compromise (also tedngai's finding). Change it per deployment; there is no per-request k on GB10 (see HANDOFF.md). |
 | `ENABLE_DSPARK` / `ENABLE_FLASHINDEXER` | `1` / `1` | Set to `0` to disable. |
 | `MBX_LOAD_DROP_CACHE` | `1` | The SM121 patch drops each shard from the page cache after the safetensors iterator consumes it. `0` keeps shards cached (the kernel reclaims them under pressure). |
 | `SAFETENSORS_PREFETCH_THREADS` | empty | `--safetensors-prefetch-num-threads`; empty = vLLM default (1). Loader experiment for the slow head, see below. |
@@ -121,57 +121,65 @@ batch of the k=7 speculator (multiples of 8 up to `MAX_NUM_SEQS * 8`), so
 the plugin model does not opt into torch.compile, so the engine runs eager kernels
 under CUDA graphs.
 
-## Measured on dgx0 + dgx1 (2026-11-29, Xdd v0.3.0 patch set, vLLM 0.32.0)
+## Measured on dgx0 + dgx1 (2026-12-01, Xdd v0.3.0 patch set, vLLM 0.32.0, k=5)
 
 | Metric | Value |
 | --- | --- |
 | Cold start to `/v1/models` (empty JIT cache) | ~20 min (TileLang + FlashInfer SM120 JIT ~10 min) |
-| Warm start to `/v1/models` (JIT cache present) | 13.3 min: head loads 128 shards in 581 s, worker in 167 s; CUDA graphs 28 s; profile, KV cache and warmup 64 s |
+| Warm start to `/v1/models` (JIT cache present) | 13.0-13.5 min: head loads 128 shards in ~580 s, worker in ~170 s; CUDA graphs ~30 s; profile, KV cache and warmup ~40 s |
 | Weights per node | 80.51 GiB (main model, then the DSpark draft in a second pass) |
 | KV cache per node at `0.8776` | 19.45 GiB = 391,552 tokens (2.99x at 131K context); at `0.86`: 15.02 GiB = 341,418 tokens |
 | NCCL transport | `Using network IB`, `via NET/IB/0` and `NET/IB/1`, 4 channels, 2 HCAs |
-| Greedy decode, 1024 tokens, code prompt, C=1 | 78.8 tok/s, DSpark acceptance 91% (7.4 tokens/step, ~93 ms/step) |
-| Greedy decode, code prompt, C=2 / C=4 / C=8 | 135.5 / 207.5 / 289.7 tok/s aggregate (67.7 / 51.9 / 36.2 per stream) |
-| Greedy decode, 2048 in / 1024 out, corpus text, C=1 | 34.2 tok/s, acceptance 22% (2.55 tokens/step, ~75 ms/step) |
-| Greedy decode, corpus text, C=2 / C=4 / C=8 | 60.3 / 75.2 / 100.4 tok/s aggregate (32.4 / 22.0 / 14.6 per stream) |
-| Prefill, corpus text, C=1 | ~1,800-2,000 tok/s from 1K to 128K; 130K prompt TTFT 72 s |
-| Chat, thinking on, 2048 in / 512 out, C=4 / C=8 | 68.0 / 100.3 tok/s aggregate; first `reasoning` delta ~0.3 s, first `content` after ~360 thinking tokens |
-| Needle, 3 pass phrases at 32K / 64K | 3/3 found; TTFT 16.6 s / 34.5 s |
+| Greedy decode, 1024 tokens, code prompt, C=1 | 65.0 tok/s, 4.7 tokens/step (74% draft acceptance), 72 ms/step; quick runs range 58-65 |
+| Greedy decode, code prompt, C=4 | 132 tok/s aggregate (34.5 per stream), 4.6 tokens/step, 132 ms/step |
+| Greedy decode, 2048 in / 1024 out, corpus text, C=1 / C=2 / C=4 / C=8 | 39.2 / 53.0 / 82.2 / 119.7 tok/s aggregate (40.7 / 27.6 / 23.8 / 16.4 per stream); 2.8 tokens/step at C=1, 71 ms/step |
+| Sampled (T=0.6, top_p 0.95), corpus text, C=1 / C=2 / C=4 / C=8 | 35.7 / 58.1 / 77.2 / 119.4 tok/s aggregate |
+| Prefill, corpus text, C=1, 1K / 4K / 16K / 32K / 64K / 130K | 1,330 / 1,950 / 2,050 / 2,040 / 1,970 / 1,860 tok/s; 130K prompt TTFT 70 s |
+| Chat, thinking on, 2048 in / 512 out, C=4 / C=8 | 76.1 / 116.0 tok/s aggregate; first `reasoning` delta 1.9 s (C=4) or 1.5 s (C=8), first `content` after ~300 thinking tokens (12-14 s) |
+| Needle, 3 pass phrases at 32K / 64K / 130K | 3/3 found at every depth; TTFT 16.4 / 33.7 / 70.4 s |
 | Chat smoke test | correct, `reasoning` populated |
 
-The bench numbers come from `results/bench-20261129-214538.md` (full matrix, before
-the `code` section existed). Single-stream speed is `accepted tokens per step /
-step time`; at a fixed k=7 the step time stays within 60-95 ms while acceptance
-ranges from 1.96 to 7.4 tokens per step, so spec decoding only pays when the
-draft accepts well. Xdd's reference on the same patch set: 66.75 tok/s C=1 greedy,
-17.14 GiB KV.
+Single-stream speed is `tokens per step / step time`. Step time is a function
+of k only (`54 + 3.1 k` ms at C=1); the tokens per step depend on the text:
+greedy code accepts ~0.93 / 0.84 / 0.74 / 0.64 / 0.58 at draft positions 1-5,
+corpus text and thinking ~0.72 / 0.45 / 0.25 / 0.14 / 0.08. The 2026-11-29
+matrix at k=7 (`results/bench-20261129-214538.md`) showed 34.2 tok/s on corpus
+text at C=1 and 289.7 tok/s aggregate on code at C=8; those were acceptance
+outliers (22% and 84%), not k effects: the k sweep (`results/bench-*-k3b.md`,
+`-k5.md`, `-k7b.md`) puts k=7 about 4% ahead of k=5 on code and 4-10% behind
+on prose and chat.
 
-### Where a decode step goes (torch profiler, 2026-11-30, k=7, code prompt, 3.7 tokens/step)
+The bench numbers come from `results/bench-20261201-020701-k5-v030-full.md`.
+Xdd's reference on the same patch set at k=7: 66.75 tok/s C=1 greedy, 17.14 GiB KV.
+
+### Where a decode step goes (torch profiler, 2026-12-01, k=5, code prompt)
 
 `scripts/profile-ernie.sh 128` traces one greedy request on both ranks and
-`scripts/trace_summary.py` prints the budget. Ranks are symmetric; per step:
+`scripts/step_budget.py TRACE.json.gz` (or `scripts/trace_summary.py`) prints
+the budget. Ranks are symmetric; per decode step at k=5 on v0.3.0 (67 ms
+wall, 79 ms of GPU time because of concurrent streams):
 
-| Kernel | calls/step | p50 | per step | share |
-| --- | ---: | ---: | ---: | ---: |
-| MoE expert GEMM `b12x MoEDynamicKernelSitu` (MXFP4) | 42 | 625 us | 27.0 ms | 38% |
-| dense FP8 GEMM `deep_gemm sm120_fp8_fp4` (MLA projections, shared expert) | 390 | 46 us | 23.9 ms | 34% |
-| `cutlass::Kernel2` (indexer GEMMs, 2 us p50 with a 68 us p90 tail) | 140 | 2 us | 9.2 ms | 13% |
-| NCCL all-reduce RING_LL over RoCE (2 per layer + 6 per draft step) | 174 | 27 us | 6.9 ms | 10% |
-| DSpark draft GEMV (cuBLAS, 3 layers x 7 draft steps x 2) | 41 | 119 us | 4.9 ms | 7% |
-| sparse MLA decode, DSpark Markov draft, norm/quant, routing, elementwise | | | ~8 ms | 11% |
+| Kernel | calls/step | avg | per step | share | note |
+| --- | ---: | ---: | ---: | ---: | --- |
+| dense FP8 GEMM `deep_gemm sm120_fp8_fp4_gemm_1d1d` (attention projections, `fc1/fc2_latent_proj`, shared expert) | 388 | 65 us | 25.1 ms | 32% | ~3.6 GB of weights per step per rank. The 16.8 MB projections run at ~287 GB/s (LPDDR5X ceiling); the 4-8 MB ones with N=2048 run at 39 us, ~110-215 GB/s, too few CTAs to hide latency. At the ceiling the family would take ~13 ms. |
+| MoE expert GEMM `b12x MoEDynamicKernelSitu` (MXFP4) | 42 | 528 us | 22.3 ms | 28% | Scales with the distinct experts touched (k=7: 635 us); at the ceiling. TinyDecode is used only for M<=3 (patch 7). |
+| `lm_head` GEMV `cutlass::Kernel2` bf16 wmma, 3.3 ms each | 2 | | 6.6 ms | 8% | 824 MB of bf16 `lm_head` per rank read twice per step: once for the verify rows, once for the draft rows. This is the "cutlass tail" of the earlier budget, not the indexer. |
+| NCCL all-reduce RING_LL over RoCE | 173 | 31 us | 5.3 ms | 7% | 2 per layer + 2 per draft step. |
+| indexer `wq_b` GEMM (bf16 wmma, [8192x1024], aux stream) | 42 | 65 us | 2.7 ms | 4% | ~260 GB/s; overlaps the attention path. |
+| router gate GEMM (fp32 cuBLAS `gemmSN` Gemv, [1024x4096] fp32 copy of the bf16 gates) | 42 | 118 us | 5.0 ms | 6% | Runs in parallel with `fc1_latent_proj` (66 us) and is the longer one, so ~2.5 ms/step is exposed. A bf16 weight (65 us cuBLAS `out_dtype` GEMM) segfaults under the piecewise graphs for batches under 16 tokens; a Triton GEMV is the safe route (HANDOFF.md). |
+| per-token FP8 quant, sparse MLA, mHC mixers, `situ_and_mul`, Markov head, elementwise, embedding | | | ~11 ms | 14% | many 2-25 us kernels |
 
-GPU busy time is 114% of the span (concurrent streams), so the step is GPU-bound,
-not CPU- or network-bound. The two GEMM families run near the LPDDR5X ceiling:
-625 us for ~27 distinct experts x 6.3 MB (MXFP4, TP half) is ~270 GB/s, and a
-61 us dense GEMM is ~16 MB of FP8 weights at the same rate. The cost therefore
-follows the bytes read per step: ~13 GB per rank for an 8-token verify (10
-experts per token out of 512, so 8 tokens touch 2-3x the experts of one token),
-against ~7 GB for a plain 1-token step, which is why Hyperflare's 22 ms/step is
-not reachable at k=7 but spec decoding still wins on code (3.7 tokens per 65 ms).
-Levers, in order: lower k for prose and chat (fewer distinct experts per MoE call
-and 4 fewer draft steps; watch `step` in the bench), torch.compile fusions
-(`fuse_allreduce_rms`, `fuse_norm_quant`; `compilation_config.mode` is `NONE`
-today), and the dense-GEMM path for M<=8 (`--linear-backend`).
+Step time is a function of k alone (`54 + 3.1 k` ms at C=1); acceptance is a
+property of the text. The two GEMM families that looked ceiling-bound in the
+first budget are not uniformly so: the MoE kernel and the large projections
+are, but the N=2048 dense GEMMs (11 ms/step at 155 GB/s) and the two `lm_head`
+reads (6.6 ms) are the remaining fixed costs. Levers, in order: deep_gemm
+config or a split-K GEMV for M<=8, N<=2048 (up to ~11 ms/step), an FP8
+`lm_head` (~3 ms/step, quality check needed), torch.compile fusions for the
+long tail (`compilation_config.mode` is `NONE` today), and per-request k,
+which vLLM 0.32 has (`enable_adaptive_verification`, dspark only) but which
+gates on capability family 100/90 in the FlashIndexer and the SM120 sparse
+MLA builder, so it is a kernel port on GB10.
 
 **Known follow-up: the head loads 3.5x slower than the worker** (581 s vs 167 s
 for the same 128 shards). Both ranks run the same loader path (`--load-format

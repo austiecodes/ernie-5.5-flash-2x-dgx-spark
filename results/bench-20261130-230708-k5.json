@@ -1,0 +1,149 @@
+{
+  "api": "http://127.0.0.1:8898",
+  "model": "baidu/ERNIE-5.5-Flash-Preview",
+  "quick": true,
+  "tag": "k5",
+  "results": [
+    {
+      "label": "decode-greedy-C1",
+      "concurrency": 1,
+      "n": 2,
+      "wall_s": 53.329486499889754,
+      "prompt_tokens": 2049,
+      "completion_tokens": 2048,
+      "agg_tps": 38.40276991986851,
+      "per_stream_tps": 38.933094036774634,
+      "ttft_p50_ms": 1595.569854020141,
+      "ttft_p99_ms": 1964.1514271055348,
+      "visible_ttft_p50_ms": 1595.569854020141,
+      "visible_ttft_p99_ms": 1964.1514271055348,
+      "answer_ttft_p50_ms": 1595.569854020141,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 24.505394102617704,
+      "itl_p99_ms": 83.00772546208461,
+      "accept_pct": 36.73130193905817,
+      "accepted_per_step": 1.8365650969529086,
+      "step_ms": 45.005751495943315,
+      "steps": 722.0,
+      "ttft_s_list": [
+        1.22,
+        1.97
+      ],
+      "e2e_s_list": [
+        23.55,
+        29.78
+      ],
+      "samples": [
+        ".\n What have you to confess now? It's just as well for two fellows to\n know the worst of one another before they begin to live together.\"\n\n I laughed at this cross-examination. \"I keep a bull pup,\" sa",
+        ". Anatomy.--Accurate, but unsystematic.\n 9. Sensational Literature.--Immense. He appears to know every detail\n of every horror perpetrated in the century.\n 10. Plays the violin well.\n 11. Is an expert"
+      ]
+    },
+    {
+      "label": "decode-greedy-C4",
+      "concurrency": 4,
+      "n": 4,
+      "wall_s": 49.99264795798808,
+      "prompt_tokens": 2049,
+      "completion_tokens": 4096,
+      "agg_tps": 81.93204735708584,
+      "per_stream_tps": 24.093326433229027,
+      "ttft_p50_ms": 1798.0722920037806,
+      "ttft_p99_ms": 3020.6411825271784,
+      "visible_ttft_p50_ms": 1798.0722920037806,
+      "visible_ttft_p99_ms": 3020.6411825271784,
+      "answer_ttft_p50_ms": 1798.0722920037806,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 40.75137805472468,
+      "itl_p99_ms": 132.80800118460317,
+      "accept_pct": 36.772853185595565,
+      "accepted_per_step": 1.8386426592797784,
+      "step_ms": 74.92722211585459,
+      "steps": 1444.0,
+      "ttft_s_list": [
+        0.3,
+        1.8,
+        1.8,
+        3.06
+      ],
+      "e2e_s_list": [
+        36.61,
+        42.74,
+        42.74,
+        49.99
+      ],
+      "samples": [
+        ".\n What have you to confess now? It's just as well for two fellows to\n know the worst of one another before they begin to live together.\"\n\n I laughed at this cross-examination. \"I keep a bull pup,\" I ",
+        ". Anatomy.--Accurate, but unsystematic.\n 9. Sensational Literature.--Immense. He appears to know every detail\n of every horror perpetrated in the century.\n 10. Plays the violin well.\n 11. Is an expert"
+      ]
+    },
+    {
+      "label": "code-greedy-C1",
+      "concurrency": 1,
+      "n": 1,
+      "wall_s": 15.703547583078034,
+      "prompt_tokens": 24,
+      "completion_tokens": 1024,
+      "agg_tps": 65.20819544645127,
+      "per_stream_tps": 65.20952062016524,
+      "ttft_p50_ms": 178.31087508238852,
+      "ttft_p99_ms": 178.31087508238852,
+      "visible_ttft_p50_ms": 178.31087508238852,
+      "visible_ttft_p99_ms": 178.31087508238852,
+      "answer_ttft_p50_ms": 178.31087508238852,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 15.17587251604361,
+      "itl_p99_ms": 77.71996253286488,
+      "accept_pct": 75.18518518518519,
+      "accepted_per_step": 3.759259259259259,
+      "step_ms": 57.050039273275054,
+      "steps": 216.0,
+      "ttft_s_list": [
+        0.18
+      ],
+      "e2e_s_list": [
+        15.7
+      ],
+      "samples": [
+        " The cache should support `get(key)` and `put(key, value)` operations, and have a configurable capacity. When the cache exceeds its capacity, it should evict the least recently used item. Include test"
+      ]
+    },
+    {
+      "label": "chat-C4",
+      "concurrency": 4,
+      "n": 4,
+      "wall_s": 28.335304499953054,
+      "prompt_tokens": 2073,
+      "completion_tokens": 2048,
+      "agg_tps": 72.27732456531015,
+      "per_stream_tps": 18.682351930333503,
+      "ttft_p50_ms": 5501.005520520266,
+      "ttft_p99_ms": 5502.384611268062,
+      "visible_ttft_p50_ms": 5501.04654149618,
+      "visible_ttft_p99_ms": 5502.410912562627,
+      "answer_ttft_p50_ms": 16390.36458299961,
+      "reasoning_tokens": 323.75,
+      "tpot_p50_ms": 44.5481473826047,
+      "itl_p99_ms": 247.4324455251915,
+      "accept_pct": 39.21965317919075,
+      "accepted_per_step": 1.9609826589595376,
+      "step_ms": 87.35814450606152,
+      "steps": 692.0,
+      "ttft_s_list": [
+        1.18,
+        5.5,
+        5.5,
+        5.5
+      ],
+      "e2e_s_list": [
+        26.16,
+        27.05,
+        28.2,
+        28.33
+      ],
+      "samples": [
+        "The user has pasted a long passage from Arthur Conan Doyle's \"A Study in Scarlet\" (Part II, Chapter 2) but hasn't actually asked a question or given an instruction. The message just ends mid-sentence:",
+        "The user has pasted a chunk of text from Arthur Conan Doyle's \"A Study in Scarlet\" (Part II, Chapter III). There's no explicit instruction \u2014 just the text. The prior turn was an odd instruction about "
+      ]
+    }
+  ]
+}

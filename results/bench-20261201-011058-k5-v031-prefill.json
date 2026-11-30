@@ -1,0 +1,112 @@
+{
+  "api": "http://127.0.0.1:8898",
+  "model": "baidu/ERNIE-5.5-Flash-Preview",
+  "quick": false,
+  "tag": "k5-v031-prefill",
+  "results": [
+    {
+      "pos_rate": [
+        0.931,
+        0.69,
+        0.414,
+        0.138,
+        0.034
+      ],
+      "label": "prefill-1024",
+      "concurrency": 1,
+      "n": 3,
+      "wall_s": 4.6175051250029355,
+      "prompt_tokens": 1025,
+      "completion_tokens": 96,
+      "agg_tps": 20.790447958612493,
+      "per_stream_tps": 21.350557697970263,
+      "ttft_p50_ms": 772.1317079849541,
+      "ttft_p99_ms": 1226.1400653910823,
+      "visible_ttft_p50_ms": 772.1317079849541,
+      "visible_ttft_p99_ms": 1226.1400653910823,
+      "answer_ttft_p50_ms": 772.1317079849541,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 19.90813980885451,
+      "itl_p99_ms": 109.71019152551884,
+      "accept_pct": 44.13793103448276,
+      "accepted_per_step": 2.206896551724138,
+      "step_ms": 63.84334490425757,
+      "steps": 29.0,
+      "ttft_s_list": [
+        0.76,
+        0.77,
+        1.24
+      ],
+      "e2e_s_list": [
+        1.32,
+        1.39,
+        1.91
+      ],
+      "samples": [
+        " in astonishment.\n\n \"Never mind,\" said he, chuckling to himself. \"The question just now\n is about hoemoglobin. No doubt you see",
+        ".\n What have you to confess now? It's just as well for two fellows to\n know the worst of one another before they begin to live together.\"\n\n I"
+      ],
+      "prefill_tps": 1327.4937285958126
+    },
+    {
+      "pos_rate": [
+        0.903,
+        0.71,
+        0.29,
+        0.129,
+        0.032
+      ],
+      "label": "prefill-4096",
+      "concurrency": 1,
+      "n": 3,
+      "wall_s": 8.443885792046785,
+      "prompt_tokens": 4097,
+      "completion_tokens": 96,
+      "agg_tps": 11.36917319398392,
+      "per_stream_tps": 11.417048169161209,
+      "ttft_p50_ms": 2089.1385829309,
+      "ttft_p99_ms": 2326.5678792539984,
+      "visible_ttft_p50_ms": 2089.1385829309,
+      "visible_ttft_p99_ms": 2326.5678792539984,
+      "answer_ttft_p50_ms": 2089.1385829309,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 23.46220161134918,
+      "itl_p99_ms": 72.65889629488811,
+      "accept_pct": 41.29032258064516,
+      "accepted_per_step": 2.064516129032258,
+      "step_ms": 71.90029526058619,
+      "steps": 31.0,
+      "ttft_s_list": [
+        2.02,
+        2.09,
+        2.33
+      ],
+      "e2e_s_list": [
+        2.63,
+        2.75,
+        3.07
+      ],
+      "samples": [
+        " have in taking me in was past my comprehension. When\n I looked at him he had finished reading the note, and his eyes had\n assumed the vacant,",
+        ", but the old hound is the best, when all is said and done.\"\n\n \"I beg your pardon,\" said my companion. \"You are certainly much"
+      ],
+      "prefill_tps": 1961.0953689114417
+    },
+    {
+      "label": "prefill-16384",
+      "error": "HTTP 500: <StreamClosed>"
+    },
+    {
+      "label": "prefill-32768",
+      "error": "HTTP 502: <StreamClosed>"
+    },
+    {
+      "label": "prefill-65536",
+      "error": "HTTP 502: <StreamClosed>"
+    },
+    {
+      "label": "prefill-130000",
+      "error": "HTTP 502: <StreamClosed>"
+    }
+  ]
+}

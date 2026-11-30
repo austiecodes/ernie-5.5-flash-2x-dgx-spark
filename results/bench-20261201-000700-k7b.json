@@ -1,0 +1,185 @@
+{
+  "api": "http://127.0.0.1:8898",
+  "model": "baidu/ERNIE-5.5-Flash-Preview",
+  "quick": true,
+  "tag": "k7b",
+  "results": [
+    {
+      "pos_rate": [
+        0.712,
+        0.43,
+        0.231,
+        0.105,
+        0.036,
+        0.014,
+        0.005
+      ],
+      "label": "decode-greedy-C1",
+      "concurrency": 1,
+      "n": 2,
+      "wall_s": 62.91887254093308,
+      "prompt_tokens": 2049,
+      "completion_tokens": 2048,
+      "agg_tps": 32.54985217142335,
+      "per_stream_tps": 32.63109150157508,
+      "ttft_p50_ms": 1457.566396042239,
+      "ttft_p99_ms": 1542.861574088456,
+      "visible_ttft_p50_ms": 1457.566396042239,
+      "visible_ttft_p99_ms": 1542.861574088456,
+      "answer_ttft_p50_ms": 1457.566396042239,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 29.32711231278962,
+      "itl_p99_ms": 80.40354700293392,
+      "accept_pct": 21.896521278474307,
+      "accepted_per_step": 1.5327564894932015,
+      "step_ms": 74.27843402831388,
+      "steps": 809.0,
+      "ttft_s_list": [
+        1.37,
+        1.54
+      ],
+      "e2e_s_list": [
+        29.89,
+        33.03
+      ],
+      "samples": [
+        ".\n What have you to confess now? It's just as well for two fellows to\n know the worst of one another before they begin to live together.\"\n\n I laughed at this cross-examination. \"I keep a bull pup,\" I ",
+        ". Anatomy.--Accurate, but unsystematic.\n 9. Sensational Literature.--Immense. He appears to know every detail\n of every horror perpetrated in the century.\n 10. Plays the violin well.\n 11. Is an expert"
+      ]
+    },
+    {
+      "pos_rate": [
+        0.722,
+        0.447,
+        0.263,
+        0.158,
+        0.102,
+        0.078,
+        0.064
+      ],
+      "label": "decode-greedy-C4",
+      "concurrency": 4,
+      "n": 4,
+      "wall_s": 53.20667287497781,
+      "prompt_tokens": 2049,
+      "completion_tokens": 4096,
+      "agg_tps": 76.98282524871573,
+      "per_stream_tps": 23.203239322358616,
+      "ttft_p50_ms": 1459.0662505361252,
+      "ttft_p99_ms": 3047.526031323941,
+      "visible_ttft_p50_ms": 1459.0662505361252,
+      "visible_ttft_p99_ms": 3047.526031323941,
+      "answer_ttft_p50_ms": 1459.0662505361252,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 50.438537226761355,
+      "itl_p99_ms": 142.84834646852687,
+      "accept_pct": 26.201994273867115,
+      "accepted_per_step": 1.834139599170698,
+      "step_ms": 142.94985567860974,
+      "steps": 1447.0,
+      "ttft_s_list": [
+        0.4,
+        0.87,
+        2.04,
+        3.08
+      ],
+      "e2e_s_list": [
+        29.28,
+        53.0,
+        53.12,
+        53.21
+      ],
+      "samples": [
+        ".\n What have you to confess now? It's just as well for two fellows to\n know the worst of one another before they begin to live together.\"\n\n I laughed at this cross-examination. \"I keep a bull pup,\" sa",
+        ". Anatomy.--Accurate, but unsystematic.\n 9. Sensational Literature.--Immense. He appears to know every detail\n of every horror perpetrated in the century.\n 10. Plays the violin well.\n 11. Is an expert"
+      ]
+    },
+    {
+      "pos_rate": [
+        0.904,
+        0.756,
+        0.656,
+        0.545,
+        0.407,
+        0.344,
+        0.297
+      ],
+      "label": "code-greedy-C1",
+      "concurrency": 1,
+      "n": 1,
+      "wall_s": 16.34118995803874,
+      "prompt_tokens": 24,
+      "completion_tokens": 1024,
+      "agg_tps": 62.66373517653545,
+      "per_stream_tps": 62.664594961559494,
+      "ttft_p50_ms": 194.36433294322342,
+      "ttft_p99_ms": 194.36433294322342,
+      "visible_ttft_p50_ms": 194.36433294322342,
+      "visible_ttft_p99_ms": 194.36433294322342,
+      "answer_ttft_p50_ms": 194.36433294322342,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 15.783579097737539,
+      "itl_p99_ms": 83.14868203829973,
+      "accept_pct": 55.84415584415584,
+      "accepted_per_step": 3.909090909090909,
+      "step_ms": 77.48302466162065,
+      "steps": 209.0,
+      "ttft_s_list": [
+        0.19
+      ],
+      "e2e_s_list": [
+        16.34
+      ],
+      "samples": [
+        " The cache should support `get(key)` and `put(key, value)` operations, both with O(1) time complexity. Include a `capacity` parameter in the constructor. Provide a `main` function that runs the tests "
+      ]
+    },
+    {
+      "pos_rate": [
+        0.787,
+        0.54,
+        0.331,
+        0.19,
+        0.11,
+        0.072,
+        0.036
+      ],
+      "label": "chat-C4",
+      "concurrency": 4,
+      "n": 4,
+      "wall_s": 28.12725645909086,
+      "prompt_tokens": 2073,
+      "completion_tokens": 2048,
+      "agg_tps": 72.81193610115064,
+      "per_stream_tps": 18.91725785127506,
+      "ttft_p50_ms": 4531.299624533858,
+      "ttft_p99_ms": 4531.95403792779,
+      "visible_ttft_p50_ms": 4531.330103578512,
+      "visible_ttft_p99_ms": 4532.025947448565,
+      "answer_ttft_p50_ms": 17109.521625039633,
+      "reasoning_tokens": 393,
+      "tpot_p50_ms": 45.713637680167956,
+      "itl_p99_ms": 155.85096647962945,
+      "accept_pct": 29.50959488272921,
+      "accepted_per_step": 2.065671641791045,
+      "step_ms": 140.14300267920146,
+      "steps": 670.0,
+      "ttft_s_list": [
+        1.19,
+        4.53,
+        4.53,
+        4.53
+      ],
+      "e2e_s_list": [
+        25.92,
+        26.67,
+        27.66,
+        28.12
+      ],
+      "samples": [
+        "The user has pasted a long passage from Arthur Conan Doyle's \"A Study in Scarlet\" \u2014 specifically the section about the Mormon settlement in Utah, John Ferrier, and Lucy Ferrier being rescued by Jeffer",
+        "The user has pasted a chunk of text from Conan Doyle's A Study in Scarlet (Part II, chapters 2-3). There's no explicit instruction \u2014 just the text. The prior turn was an odd instruction about thinking"
+      ]
+    }
+  ]
+}

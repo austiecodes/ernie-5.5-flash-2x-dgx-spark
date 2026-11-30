@@ -1,0 +1,177 @@
+{
+  "api": "http://127.0.0.1:8898",
+  "model": "baidu/ERNIE-5.5-Flash-Preview",
+  "quick": true,
+  "tag": "k5-gatebf16",
+  "results": [
+    {
+      "pos_rate": [
+        0.76,
+        0.566,
+        0.393,
+        0.299,
+        0.223
+      ],
+      "label": "decode-greedy-C1",
+      "concurrency": 1,
+      "n": 2,
+      "wall_s": 45.80353208305314,
+      "prompt_tokens": 2049,
+      "completion_tokens": 2048,
+      "agg_tps": 44.71270897376362,
+      "per_stream_tps": 44.77003883171065,
+      "ttft_p50_ms": 1408.023374970071,
+      "ttft_p99_ms": 1588.910917493049,
+      "visible_ttft_p50_ms": 1408.023374970071,
+      "visible_ttft_p99_ms": 1588.910917493049,
+      "answer_ttft_p50_ms": 1408.023374970071,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 21.010304313314165,
+      "itl_p99_ms": 75.13798164203762,
+      "accept_pct": 44.80252764612954,
+      "accepted_per_step": 2.240126382306477,
+      "step_ms": 68.0760413058568,
+      "steps": 633.0,
+      "ttft_s_list": [
+        1.22,
+        1.59
+      ],
+      "e2e_s_list": [
+        22.08,
+        23.72
+      ],
+      "samples": [
+        ".\n What have you to confess now? It's just as well for two fellows to\n know the worst of one another before they begin to live together.\"\n\n \"I am afraid that I keep a bull pup,\" I said. \"I am also wea",
+        ". Anatomy.--Accurate, but unsystematic.\n 9. Sensational Literature.--Immense. He appears to know every detail\n of every horror perpetrated in the century.\n 10. Plays the violin well.\n 11. Is an expert"
+      ]
+    },
+    {
+      "pos_rate": [
+        0.705,
+        0.423,
+        0.224,
+        0.102,
+        0.047
+      ],
+      "label": "decode-greedy-C4",
+      "concurrency": 4,
+      "n": 4,
+      "wall_s": 48.30318566702772,
+      "prompt_tokens": 2049,
+      "completion_tokens": 4096,
+      "agg_tps": 84.7977197246428,
+      "per_stream_tps": 22.069321036242663,
+      "ttft_p50_ms": 2130.564916995354,
+      "ttft_p99_ms": 2916.33998044068,
+      "visible_ttft_p50_ms": 2130.564916995354,
+      "visible_ttft_p99_ms": 2916.33998044068,
+      "answer_ttft_p50_ms": 2130.564916995354,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 43.80773154936525,
+      "itl_p99_ms": 160.61594160622917,
+      "accept_pct": 30.024420024420024,
+      "accepted_per_step": 1.5012210012210012,
+      "step_ms": 109.5728181671242,
+      "steps": 1638.0,
+      "ttft_s_list": [
+        0.3,
+        1.6,
+        2.66,
+        2.92
+      ],
+      "e2e_s_list": [
+        42.8,
+        46.92,
+        48.01,
+        48.3
+      ],
+      "samples": [
+        ".\n What have you to confess?\"\n\n \"I'm rather given to the cat-walk, and I have a devil of a thirst. I\n got that in Afghanistan.\"\n\n \"Oh dear, what a conglomeration of opposite qualities!\" he cried,\n lau",
+        ". Anatomy.--Accurate, but unsystematic.\n 9. Sensational Literature.--Immense. He appears to know every detail\n of every horror perpetrated in the century.\n 10. Plays the violin well.\n 11. Is an expert"
+      ]
+    },
+    {
+      "pos_rate": [
+        0.909,
+        0.766,
+        0.658,
+        0.593,
+        0.502
+      ],
+      "label": "code-greedy-C1",
+      "concurrency": 1,
+      "n": 1,
+      "wall_s": 16.095432083006017,
+      "prompt_tokens": 24,
+      "completion_tokens": 1024,
+      "agg_tps": 63.62053498900264,
+      "per_stream_tps": 63.62151922852656,
+      "ttft_p50_ms": 185.27104193344712,
+      "ttft_p99_ms": 185.27104193344712,
+      "visible_ttft_p50_ms": 185.27104193344712,
+      "visible_ttft_p99_ms": 185.27104193344712,
+      "answer_ttft_p50_ms": 185.27104193344712,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 15.55221118381154,
+      "itl_p99_ms": 74.2418420035392,
+      "accept_pct": 68.57142857142857,
+      "accepted_per_step": 3.4285714285714284,
+      "step_ms": 68.87407809973682,
+      "steps": 231.0,
+      "ttft_s_list": [
+        0.19
+      ],
+      "e2e_s_list": [
+        16.1
+      ],
+      "samples": [
+        " The cache should support `get(key)` and `put(key, value)` operations, both with O(1) time complexity. Include a `capacity` parameter in the constructor. Provide a `main` function that demonstrates us"
+      ]
+    },
+    {
+      "pos_rate": [
+        0.778,
+        0.543,
+        0.377,
+        0.268,
+        0.176
+      ],
+      "label": "chat-C4",
+      "concurrency": 4,
+      "n": 4,
+      "wall_s": 24.177609459031373,
+      "prompt_tokens": 2073,
+      "completion_tokens": 2048,
+      "agg_tps": 84.70647205507673,
+      "per_stream_tps": 21.746681735718305,
+      "ttft_p50_ms": 4603.601646493189,
+      "ttft_p99_ms": 4605.183696402237,
+      "visible_ttft_p50_ms": 4603.662375418935,
+      "visible_ttft_p99_ms": 4605.226348147262,
+      "answer_ttft_p50_ms": 11218.492459040135,
+      "reasoning_tokens": 286,
+      "tpot_p50_ms": 38.2994937211769,
+      "itl_p99_ms": 137.48505337396634,
+      "accept_pct": 42.852760736196316,
+      "accepted_per_step": 2.142638036809816,
+      "step_ms": 120.36144575872925,
+      "steps": 652.0,
+      "ttft_s_list": [
+        1.13,
+        4.6,
+        4.6,
+        4.61
+      ],
+      "e2e_s_list": [
+        21.92,
+        24.07,
+        24.17,
+        24.18
+      ],
+      "samples": [
+        "The user has pasted a chunk of text from Arthur Conan Doyle's \"A Study in Scarlet\" (Part II, Chapter 2, \"John Ferrier Talks with the Prophet\" / actually it's chapter 2 \"The Flower of Utah\"). There's n",
+        "The user has pasted a chunk of text from Arthur Conan Doyle's \"A Study in Scarlet\" \u2014 Part II, chapters 2-3. There's no explicit instruction. The earlier \"instruction\" was just a thinking mode config. "
+      ]
+    }
+  ]
+}

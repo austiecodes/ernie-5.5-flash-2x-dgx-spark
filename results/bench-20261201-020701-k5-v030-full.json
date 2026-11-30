@@ -1,0 +1,936 @@
+{
+  "api": "http://127.0.0.1:8898",
+  "model": "baidu/ERNIE-5.5-Flash-Preview",
+  "quick": false,
+  "tag": "k5-v030-full",
+  "results": [
+    {
+      "pos_rate": [
+        0.903,
+        0.677,
+        0.355,
+        0.161,
+        0.032
+      ],
+      "label": "prefill-1024",
+      "concurrency": 1,
+      "n": 3,
+      "wall_s": 4.600769457989372,
+      "prompt_tokens": 1025,
+      "completion_tokens": 96,
+      "agg_tps": 20.866074876517267,
+      "per_stream_tps": 21.08521381916535,
+      "ttft_p50_ms": 772.4763340083882,
+      "ttft_p99_ms": 1071.7582468455657,
+      "visible_ttft_p50_ms": 772.4763340083882,
+      "visible_ttft_p99_ms": 1071.7582468455657,
+      "answer_ttft_p50_ms": 772.4763340083882,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 21.33071371128843,
+      "itl_p99_ms": 73.37187144439667,
+      "accept_pct": 42.58064516129032,
+      "accepted_per_step": 2.129032258064516,
+      "step_ms": 66.74449129016057,
+      "steps": 31.0,
+      "ttft_s_list": [
+        0.71,
+        0.77,
+        1.08
+      ],
+      "e2e_s_list": [
+        1.36,
+        1.51,
+        1.74
+      ],
+      "samples": [
+        " in astonishment.\n\n \"Never mind,\" said he, chuckling to himself. \"The question now is\n about hoemoglobin. No doubt you see the",
+        ".\n What have you to confess now? It's just as well for two fellows to\n know the worst of one another before they begin to live together.\"\n\n I"
+      ],
+      "prefill_tps": 1326.9014918311655
+    },
+    {
+      "pos_rate": [
+        0.9,
+        0.7,
+        0.4,
+        0.2,
+        0.067
+      ],
+      "label": "prefill-4096",
+      "concurrency": 1,
+      "n": 3,
+      "wall_s": 8.453644625027664,
+      "prompt_tokens": 4097,
+      "completion_tokens": 96,
+      "agg_tps": 11.356048693575861,
+      "per_stream_tps": 11.3681052553609,
+      "ttft_p50_ms": 2104.036165983416,
+      "ttft_p99_ms": 2177.641761000268,
+      "visible_ttft_p50_ms": 2104.036165983416,
+      "visible_ttft_p99_ms": 2177.641761000268,
+      "answer_ttft_p50_ms": 2104.036165983416,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 22.533131710764383,
+      "itl_p99_ms": 78.3311584207695,
+      "accept_pct": 45.333333333333336,
+      "accepted_per_step": 2.2666666666666666,
+      "step_ms": 73.60823025516365,
+      "steps": 30.0,
+      "ttft_s_list": [
+        2.09,
+        2.1,
+        2.18
+      ],
+      "e2e_s_list": [
+        2.73,
+        2.79,
+        2.94
+      ],
+      "samples": [
+        " have in taking me in was past my comprehension. When\n I looked at him he had finished reading the note, and his eyes had\n assumed the vacant,",
+        ", but the old hound is the best, when all is said and done.\"\n\n \"I really beg your pardon,\" said my companion. \"You are certainly"
+      ],
+      "prefill_tps": 1947.209875114044
+    },
+    {
+      "pos_rate": [
+        0.842,
+        0.447,
+        0.158,
+        0.105,
+        0.026
+      ],
+      "label": "prefill-16384",
+      "concurrency": 1,
+      "n": 3,
+      "wall_s": 27.055079417070374,
+      "prompt_tokens": 16385,
+      "completion_tokens": 96,
+      "agg_tps": 3.548317065350357,
+      "per_stream_tps": 3.550370403637265,
+      "ttft_p50_ms": 8007.8997920500115,
+      "ttft_p99_ms": 8491.893412221689,
+      "visible_ttft_p50_ms": 8007.8997920500115,
+      "visible_ttft_p99_ms": 8491.893412221689,
+      "answer_ttft_p50_ms": 8007.8997920500115,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 26.656396484242812,
+      "itl_p99_ms": 74.35949606820941,
+      "accept_pct": 31.57894736842105,
+      "accepted_per_step": 1.5789473684210527,
+      "step_ms": 68.7454435646262,
+      "steps": 38.0,
+      "ttft_s_list": [
+        7.96,
+        8.01,
+        8.5
+      ],
+      "e2e_s_list": [
+        8.83,
+        8.9,
+        9.32
+      ],
+      "samples": [
+        " chosen of the Angel Moroni.\"\n\n \"I never heard tell on him,\" said the wanderer. \"He appears to have\n chosen a powerful lot of ye",
+        " business behind me. I don't want to be\n remembered as a common cut-throat.\"\n\n The Inspector and the two detectives held a hurried consultation upon\n"
+      ],
+      "prefill_tps": 2046.1045249675212
+    },
+    {
+      "pos_rate": [
+        0.75,
+        0.594,
+        0.312,
+        0.188,
+        0.062
+      ],
+      "label": "prefill-32768",
+      "concurrency": 1,
+      "n": 3,
+      "wall_s": 52.291250665904954,
+      "prompt_tokens": 32769,
+      "completion_tokens": 96,
+      "agg_tps": 1.8358711787820006,
+      "per_stream_tps": 1.840887485189127,
+      "ttft_p50_ms": 16105.005666962825,
+      "ttft_p99_ms": 18006.67463710066,
+      "visible_ttft_p50_ms": 16105.005666962825,
+      "visible_ttft_p99_ms": 18006.67463710066,
+      "answer_ttft_p50_ms": 16105.005666962825,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 21.583330648530637,
+      "itl_p99_ms": 73.69344866252504,
+      "accept_pct": 38.125,
+      "accepted_per_step": 1.90625,
+      "step_ms": 62.726554697292165,
+      "steps": 32.0,
+      "ttft_s_list": [
+        16.04,
+        16.11,
+        18.05
+      ],
+      "e2e_s_list": [
+        16.58,
+        16.99,
+        18.71
+      ],
+      "samples": [
+        " scrambled off. That was why he left his club, and\n some of his darts too, as he tells me, which helped to put you on our",
+        " day or two. To-day is Saturday,\n and I hope that by Monday we may come to a conclusion.\"\n\n \"Well, Watson,\" said Holmes when our visitor"
+      ],
+      "prefill_tps": 2034.7090015137987
+    },
+    {
+      "pos_rate": [
+        0.731,
+        0.385,
+        0.192,
+        0.038,
+        0.038
+      ],
+      "label": "prefill-65536",
+      "concurrency": 1,
+      "n": 2,
+      "wall_s": 68.29706229199655,
+      "prompt_tokens": 65537,
+      "completion_tokens": 64,
+      "agg_tps": 0.9370827653812556,
+      "per_stream_tps": 0.9371172350671131,
+      "ttft_p50_ms": 33289.94093748042,
+      "ttft_p99_ms": 33358.05275481311,
+      "visible_ttft_p50_ms": 33289.94093748042,
+      "visible_ttft_p99_ms": 33358.05275481311,
+      "answer_ttft_p50_ms": 33289.94093748042,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 27.693044354823687,
+      "itl_p99_ms": 75.40638576028869,
+      "accept_pct": 27.692307692307693,
+      "accepted_per_step": 1.3846153846153846,
+      "step_ms": 66.03725961534879,
+      "steps": 26.0,
+      "ttft_s_list": [
+        33.22,
+        33.36
+      ],
+      "e2e_s_list": [
+        33.95,
+        34.35
+      ],
+      "samples": [
+        " nor would the boy open his mouth for\n all our threats and our persuasions. This morning I put the matter\n before the bank officials, and there",
+        " breakfast-room I happened to meet Rachel Howells, the maid. I have\n told you that she had only recently recovered from an illness, and I\n recommended"
+      ],
+      "prefill_tps": 1968.672762834893
+    },
+    {
+      "pos_rate": [
+        0.864,
+        0.545,
+        0.364,
+        0.273,
+        0.091
+      ],
+      "label": "prefill-130000",
+      "concurrency": 1,
+      "n": 2,
+      "wall_s": 141.20770216698293,
+      "prompt_tokens": 130001,
+      "completion_tokens": 64,
+      "agg_tps": 0.45323306744498837,
+      "per_stream_tps": 0.45323424139056584,
+      "ttft_p50_ms": 69939.68360399595,
+      "ttft_p99_ms": 69985.09780459688,
+      "visible_ttft_p50_ms": 69939.68360399595,
+      "visible_ttft_p99_ms": 69985.09780459688,
+      "answer_ttft_p50_ms": 69939.68360399595,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 21.4219173367676,
+      "itl_p99_ms": 79.85438680741936,
+      "accept_pct": 42.72727272727273,
+      "accepted_per_step": 2.1363636363636362,
+      "step_ms": 67.18692255622565,
+      "steps": 22.0,
+      "ttft_s_list": [
+        69.89,
+        69.99
+      ],
+      "e2e_s_list": [
+        70.52,
+        70.69
+      ],
+      "samples": [
+        " upon his conduct. In\n short, Mr. Holmes, you would go far before you found a man more\n dangerous than Peter Carey, and I have heard",
+        " like to do the best I\n can for you in return. It's something that I know, Sir Henry, and\n perhaps I should have said it before"
+      ],
+      "prefill_tps": 1858.7587661402074
+    },
+    {
+      "pos_rate": [
+        0.743,
+        0.492,
+        0.305,
+        0.178,
+        0.121
+      ],
+      "label": "decode-greedy-C1",
+      "concurrency": 1,
+      "n": 4,
+      "wall_s": 104.53866133303382,
+      "prompt_tokens": 2049,
+      "completion_tokens": 4096,
+      "agg_tps": 39.18167640344252,
+      "per_stream_tps": 40.6815556138551,
+      "ttft_p50_ms": 1150.9263954940252,
+      "ttft_p99_ms": 1179.7272427077405,
+      "visible_ttft_p50_ms": 1150.9263954940252,
+      "visible_ttft_p99_ms": 1179.7272427077405,
+      "answer_ttft_p50_ms": 1150.9263954940252,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 24.911839543989263,
+      "itl_p99_ms": 76.3104771450162,
+      "accept_pct": 36.768377253814144,
+      "accepted_per_step": 1.8384188626907074,
+      "step_ms": 70.71023526598339,
+      "steps": 1442.0,
+      "ttft_s_list": [
+        1.14,
+        1.14,
+        1.16,
+        1.18
+      ],
+      "e2e_s_list": [
+        19.71,
+        23.02,
+        30.26,
+        31.54
+      ],
+      "samples": [
+        ".\n\n Mortimer had stayed to dinner, and afterwards he and the baronet\n played at ecarte. I was in the library, when Barrymore came to bring\n me coffee.\n\n \"I thought I would tell you, sir,\" said he, \"th",
+        " to\n help me. One was Mr. Stapleton, a neighbour and intimate friend of\n Sir Charles's. He was exceedingly kind, and it was through him that\n Sir Charles learned about my affairs.\"\n\n I knew already th"
+      ]
+    },
+    {
+      "pos_rate": [
+        0.687,
+        0.407,
+        0.219,
+        0.105,
+        0.057
+      ],
+      "label": "decode-sample-C1",
+      "concurrency": 1,
+      "n": 4,
+      "wall_s": 114.8250975839328,
+      "prompt_tokens": 2049,
+      "completion_tokens": 4096,
+      "agg_tps": 35.671643971440815,
+      "per_stream_tps": 36.358463970542196,
+      "ttft_p50_ms": 293.7878540251404,
+      "ttft_p99_ms": 298.4655300353188,
+      "visible_ttft_p50_ms": 293.7878540251404,
+      "visible_ttft_p99_ms": 298.4655300353188,
+      "answer_ttft_p50_ms": 293.7878540251404,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 28.353792460924808,
+      "itl_p99_ms": 74.931830172427,
+      "accept_pct": 29.52208106473079,
+      "accepted_per_step": 1.4761040532365397,
+      "step_ms": 70.20694043712356,
+      "steps": 1653.0,
+      "ttft_s_list": [
+        0.27,
+        0.29,
+        0.3,
+        0.3
+      ],
+      "e2e_s_list": [
+        23.04,
+        27.62,
+        30.95,
+        33.21
+      ],
+      "samples": [
+        ".\n\n Mortimer had stayed to dinner, and afterwards he and the baronet\n played at ecarte. I was in the library, when Barrymore came to bring\n me coffee.\n\n \"I thought I would tell you, sir,\" said he, \"th",
+        " to\n help me. One was Mr. Stapleton, a neighbour and intimate friend of\n Sir Charles's. He was exceedingly kind, and it was through him that\n Sir Charles learned about my affairs.\"\n\n I knew already th"
+      ]
+    },
+    {
+      "pos_rate": [
+        0.667,
+        0.35,
+        0.177,
+        0.081,
+        0.037
+      ],
+      "label": "decode-greedy-C2",
+      "concurrency": 2,
+      "n": 4,
+      "wall_s": 77.31365854095202,
+      "prompt_tokens": 2049,
+      "completion_tokens": 4096,
+      "agg_tps": 52.97899591480855,
+      "per_stream_tps": 27.554474463443757,
+      "ttft_p50_ms": 491.4695415063761,
+      "ttft_p99_ms": 854.7663214814382,
+      "visible_ttft_p50_ms": 491.4695415063761,
+      "visible_ttft_p99_ms": 854.7663214814382,
+      "answer_ttft_p50_ms": 491.4695415063761,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 37.40232152199074,
+      "itl_p99_ms": 94.77091238368301,
+      "accept_pct": 26.24505928853755,
+      "accepted_per_step": 1.3122529644268774,
+      "step_ms": 86.4836288156703,
+      "steps": 1771.0,
+      "ttft_s_list": [
+        0.28,
+        0.47,
+        0.51,
+        0.87
+      ],
+      "e2e_s_list": [
+        30.43,
+        38.59,
+        38.73,
+        43.41
+      ],
+      "samples": [
+        ".\n\n Mortimer had stayed to dinner, and afterwards he and the baronet\n played at ecarte. The maid had brought up my tea, and I had the door\n open to the hall, when I heard a sound of feet on the stairs",
+        " to\n help me. One was Mr. Stapleton, a neighbour and intimate friend of\n Sir Charles's. He was exceedingly kind, and it was through him that\n Sir Charles learned about my affairs.\"\n\n I knew already th"
+      ]
+    },
+    {
+      "pos_rate": [
+        0.707,
+        0.431,
+        0.24,
+        0.115,
+        0.058
+      ],
+      "label": "decode-sample-C2",
+      "concurrency": 2,
+      "n": 4,
+      "wall_s": 70.47952591697685,
+      "prompt_tokens": 2049,
+      "completion_tokens": 4096,
+      "agg_tps": 58.116168443371585,
+      "per_stream_tps": 30.09209713337464,
+      "ttft_p50_ms": 391.7577915126458,
+      "ttft_p99_ms": 712.8146851900964,
+      "visible_ttft_p50_ms": 391.7577915126458,
+      "visible_ttft_p99_ms": 712.8146851900964,
+      "answer_ttft_p50_ms": 391.7577915126458,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 34.099256048374556,
+      "itl_p99_ms": 94.0894440340344,
+      "accept_pct": 31.021170610211705,
+      "accepted_per_step": 1.5510585305105853,
+      "step_ms": 86.98919802627057,
+      "steps": 1606.0,
+      "ttft_s_list": [
+        0.33,
+        0.38,
+        0.4,
+        0.72
+      ],
+      "e2e_s_list": [
+        28.88,
+        33.23,
+        37.25,
+        38.5
+      ],
+      "samples": [
+        ".\n\n Mortimer had stayed to dinner, and afterwards he and the baronet\n played at ecarte. I being in a pensive mood took my cigar into the\n library, and for half an hour had the advantage of being alone",
+        " to\n help me. One was Mr. Stapleton, a neighbor and intimate friend of Sir\n Charles's. He was exceedingly kind, and it was through him that Sir\n Charles learned about my affairs.\"\n\n I knew already tha"
+      ]
+    },
+    {
+      "pos_rate": [
+        0.717,
+        0.433,
+        0.249,
+        0.145,
+        0.09
+      ],
+      "label": "decode-greedy-C4",
+      "concurrency": 4,
+      "n": 8,
+      "wall_s": 99.6106504999334,
+      "prompt_tokens": 2049,
+      "completion_tokens": 8192,
+      "agg_tps": 82.24020181461898,
+      "per_stream_tps": 23.831885591762433,
+      "ttft_p50_ms": 1114.1471875016578,
+      "ttft_p99_ms": 1352.977606661152,
+      "visible_ttft_p50_ms": 1114.1471875016578,
+      "visible_ttft_p99_ms": 1352.977606661152,
+      "answer_ttft_p50_ms": 1114.1471875016578,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 44.00530046429931,
+      "itl_p99_ms": 126.14205593708904,
+      "accept_pct": 32.674157303370784,
+      "accepted_per_step": 1.6337078651685393,
+      "step_ms": 115.89710594192987,
+      "steps": 3115.0,
+      "ttft_s_list": [
+        0.29,
+        0.93,
+        0.93,
+        0.93,
+        1.3,
+        1.3,
+        1.31,
+        1.36
+      ],
+      "e2e_s_list": [
+        25.38,
+        40.96,
+        42.3,
+        45.99,
+        46.27,
+        48.11,
+        57.0,
+        58.65
+      ],
+      "samples": [
+        ".\n\n Mortimer had stayed to dinner, and afterwards he and the baronet\n played at ecarte. I was in the library, when Barrymore came to bring\n me coffee.\n\n \"I thought I would tell you, sir,\" said he, \"th",
+        " to\n help me. One was Mr. Stapleton, a neighbour and intimate friend of\n Sir Charles's. He was extremely kind, and it was through him that Sir\n Charles learned about my affairs.\"\n\n I knew already that"
+      ]
+    },
+    {
+      "pos_rate": [
+        0.666,
+        0.347,
+        0.151,
+        0.061,
+        0.023
+      ],
+      "label": "decode-sample-C4",
+      "concurrency": 4,
+      "n": 8,
+      "wall_s": 106.16017129190732,
+      "prompt_tokens": 2049,
+      "completion_tokens": 8192,
+      "agg_tps": 77.16641656007278,
+      "per_stream_tps": 19.662934946113694,
+      "ttft_p50_ms": 485.0945630460046,
+      "ttft_p99_ms": 836.9791439862456,
+      "visible_ttft_p50_ms": 485.0945630460046,
+      "visible_ttft_p99_ms": 836.9791439862456,
+      "answer_ttft_p50_ms": 485.0945630460046,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 51.18839351173794,
+      "itl_p99_ms": 123.177618754562,
+      "accept_pct": 24.936917169500823,
+      "accepted_per_step": 1.246845858475041,
+      "step_ms": 115.01242996383904,
+      "steps": 3646.0,
+      "ttft_s_list": [
+        0.28,
+        0.46,
+        0.47,
+        0.47,
+        0.5,
+        0.83,
+        0.84,
+        0.84
+      ],
+      "e2e_s_list": [
+        47.22,
+        51.14,
+        51.53,
+        52.7,
+        52.81,
+        53.42,
+        53.93,
+        54.62
+      ],
+      "samples": [
+        ".\n\n Mortimer had stayed to dinner, and he and the baronet played some\n eager at whist while I sat in the library. As it was nearly eleven\n o'clock I thought of starting upon my expedition, and Barrymo",
+        " to\n help me. One was Mr. Stapleton, a neighbour and intimate friend of\n Sir Charles's. He was exceedingly kind, and it was through him that\n Sir Charles learned about my affairs.\"\n\n I knew already th"
+      ]
+    },
+    {
+      "pos_rate": [
+        0.697,
+        0.407,
+        0.207,
+        0.104,
+        0.057
+      ],
+      "label": "decode-greedy-C8",
+      "concurrency": 8,
+      "n": 16,
+      "wall_s": 136.8631822919706,
+      "prompt_tokens": 2049,
+      "completion_tokens": 16384,
+      "agg_tps": 119.71079238131384,
+      "per_stream_tps": 16.36877832441675,
+      "ttft_p50_ms": 1335.5195624753833,
+      "ttft_p99_ms": 1427.96502506244,
+      "visible_ttft_p50_ms": 1335.5195624753833,
+      "visible_ttft_p99_ms": 1427.96502506244,
+      "answer_ttft_p50_ms": 1335.5195624753833,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 63.91906602304057,
+      "itl_p99_ms": 162.68978553940528,
+      "accept_pct": 29.433051869722558,
+      "accepted_per_step": 1.4716525934861278,
+      "step_ms": 157.98572530905923,
+      "steps": 6632.0,
+      "ttft_s_list": [
+        0.29,
+        1.3,
+        1.3,
+        1.3,
+        1.3,
+        1.3,
+        1.3,
+        1.31,
+        1.37,
+        1.37,
+        1.4,
+        1.4,
+        1.4,
+        1.42,
+        1.42,
+        1.43
+      ],
+      "e2e_s_list": [
+        48.22,
+        49.3,
+        50.12,
+        50.9,
+        57.87,
+        62.48,
+        65.03,
+        66.4,
+        67.08,
+        69.78,
+        70.04,
+        70.45,
+        70.7,
+        73.03,
+        76.13,
+        78.53
+      ],
+      "samples": [
+        ".\n\n Mortimer had stayed to dinner, and afterwards he and the baronet\n played at ecarte. I was in the library, when Barrymore came to bring\n me coffee and I took the chance to ask him a few questions.\n",
+        " to\n help me. One was Mr. Stapleton, a neighbour and intimate friend of\n Sir Charles's. He was exceedingly kind, and it was through him that\n Sir Charles learned about my affairs.\"\n\n I knew already th"
+      ]
+    },
+    {
+      "pos_rate": [
+        0.695,
+        0.386,
+        0.196,
+        0.098,
+        0.055
+      ],
+      "label": "decode-sample-C8",
+      "concurrency": 8,
+      "n": 16,
+      "wall_s": 137.17915974999778,
+      "prompt_tokens": 2049,
+      "completion_tokens": 16384,
+      "agg_tps": 119.43505143098287,
+      "per_stream_tps": 16.770931233536693,
+      "ttft_p50_ms": 639.9889994645491,
+      "ttft_p99_ms": 1419.5499392633792,
+      "visible_ttft_p50_ms": 639.9889994645491,
+      "visible_ttft_p99_ms": 1419.5499392633792,
+      "answer_ttft_p50_ms": 639.9889994645491,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 60.42957777367497,
+      "itl_p99_ms": 165.0209396285936,
+      "accept_pct": 28.58497555193362,
+      "accepted_per_step": 1.429248777596681,
+      "step_ms": 146.79847793738347,
+      "steps": 6749.0,
+      "ttft_s_list": [
+        0.3,
+        0.54,
+        0.55,
+        0.55,
+        0.55,
+        0.56,
+        0.58,
+        0.61,
+        0.67,
+        1.41,
+        1.42,
+        1.42,
+        1.42,
+        1.42,
+        1.42,
+        1.42
+      ],
+      "e2e_s_list": [
+        47.92,
+        48.99,
+        53.87,
+        53.94,
+        55.06,
+        58.83,
+        60.45,
+        61.38,
+        63.97,
+        65.51,
+        65.69,
+        69.04,
+        69.79,
+        71.16,
+        73.28,
+        76.73
+      ],
+      "samples": [
+        ".\n\n Mortimer had stayed to dinner, and he and the baronet played some\n ecarte afterwards. The maid brought up my coffee into the library,\n and I took the chance to ask Barrymore a few questions.\n\n \"Ha",
+        " to\n help me. One was Mr. Stapleton, a neighbour and intimate friend of\n Sir Charles's. He was exceedingly kind, and it was through him that\n Sir Charles learned about my affairs.\"\n\n I knew already th"
+      ]
+    },
+    {
+      "pos_rate": [
+        0.929,
+        0.836,
+        0.737,
+        0.643,
+        0.576
+      ],
+      "label": "code-greedy-C1",
+      "concurrency": 1,
+      "n": 2,
+      "wall_s": 31.495272542000748,
+      "prompt_tokens": 19,
+      "completion_tokens": 2048,
+      "agg_tps": 65.02563193472528,
+      "per_stream_tps": 65.05446662869639,
+      "ttft_p50_ms": 193.59493703814223,
+      "ttft_p99_ms": 210.9116389474366,
+      "visible_ttft_p50_ms": 193.59493703814223,
+      "visible_ttft_p99_ms": 210.9116389474366,
+      "answer_ttft_p50_ms": 193.59493703814223,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 15.204089361662637,
+      "itl_p99_ms": 79.09440657589585,
+      "accept_pct": 74.42396313364056,
+      "accepted_per_step": 3.7211981566820276,
+      "step_ms": 71.78151866831047,
+      "steps": 434.0,
+      "ttft_s_list": [
+        0.18,
+        0.21
+      ],
+      "e2e_s_list": [
+        15.42,
+        16.07
+      ],
+      "samples": [
+        " The cache should support `get(key)` and `put(key, value)` operations, and have a configurable capacity. Include tests for basic operations, capacity eviction, and edge cases.\n```python\nfrom collectio",
+        " The ring buffer should support concurrent access from multiple threads, allowing both producers and consumers to interact with it safely. Include tests that verify the correctness of the ring buffer "
+      ]
+    },
+    {
+      "pos_rate": [
+        0.902,
+        0.819,
+        0.725,
+        0.613,
+        0.518
+      ],
+      "label": "code-greedy-C4",
+      "concurrency": 4,
+      "n": 4,
+      "wall_s": 30.966951375012286,
+      "prompt_tokens": 20,
+      "completion_tokens": 4096,
+      "agg_tps": 132.27004332448192,
+      "per_stream_tps": 34.52481748604823,
+      "ttft_p50_ms": 473.47625048132613,
+      "ttft_p99_ms": 475.9535410790704,
+      "visible_ttft_p50_ms": 473.47625048132613,
+      "visible_ttft_p99_ms": 475.9535410790704,
+      "answer_ttft_p50_ms": 473.47625048132613,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 28.8979816309678,
+      "itl_p99_ms": 146.0277240036521,
+      "accept_pct": 71.54017857142857,
+      "accepted_per_step": 3.5770089285714284,
+      "step_ms": 132.26631994263275,
+      "steps": 896.0,
+      "ttft_s_list": [
+        0.2,
+        0.47,
+        0.48,
+        0.48
+      ],
+      "e2e_s_list": [
+        27.79,
+        29.79,
+        30.29,
+        30.97
+      ],
+      "samples": [
+        " The cache should support `get(key)` and `put(key, value)` operations, both with O(1) time complexity. Include a `capacity` parameter in the constructor. Provide a `main` function that runs the tests ",
+        " The ring buffer should support concurrent access from multiple threads, allowing both producers and consumers to interact with it safely. Include tests that verify the correctness of the ring buffer "
+      ]
+    },
+    {
+      "pos_rate": [
+        0.751,
+        0.509,
+        0.33,
+        0.205,
+        0.112
+      ],
+      "label": "chat-C4",
+      "concurrency": 4,
+      "n": 8,
+      "wall_s": 53.8084807919804,
+      "prompt_tokens": 2073,
+      "completion_tokens": 4096,
+      "agg_tps": 76.12182949068628,
+      "per_stream_tps": 19.449323859448494,
+      "ttft_p50_ms": 1939.9962294846773,
+      "ttft_p99_ms": 4397.962227064418,
+      "visible_ttft_p50_ms": 1940.1598545373417,
+      "visible_ttft_p99_ms": 4398.012873277767,
+      "answer_ttft_p50_ms": 12166.935562505387,
+      "reasoning_tokens": 316,
+      "tpot_p50_ms": 44.74261386885897,
+      "itl_p99_ms": 262.27745939977484,
+      "accept_pct": 38.11481218993622,
+      "accepted_per_step": 1.9057406094968108,
+      "step_ms": 130.01043009377872,
+      "steps": 1411.0,
+      "ttft_s_list": [
+        1.23,
+        1.38,
+        1.41,
+        1.44,
+        2.44,
+        4.4,
+        4.4,
+        4.4
+      ],
+      "e2e_s_list": [
+        23.45,
+        24.32,
+        25.48,
+        25.76,
+        27.12,
+        27.25,
+        28.33,
+        30.13
+      ],
+      "samples": [
+        "The user has pasted a long excerpt from \"The Valley of Fear\" by Arthur Conan Doyle, with no explicit instruction. The instruction earlier was just \"thinking_mode enabled\" and my acknowledgment. Now th",
+        "The user has pasted a long excerpt from \"The Valley of Fear\" (Chapter 3, \"The Birlstone Mystery\" \u2014 actually the chapter where Holmes explains Moriarty to MacDonald). There's no explicit instruction. T"
+      ]
+    },
+    {
+      "pos_rate": [
+        0.742,
+        0.492,
+        0.324,
+        0.208,
+        0.125
+      ],
+      "label": "chat-C8",
+      "concurrency": 8,
+      "n": 16,
+      "wall_s": 70.63397554098628,
+      "prompt_tokens": 2073,
+      "completion_tokens": 8192,
+      "agg_tps": 115.97818099940424,
+      "per_stream_tps": 15.150543318365319,
+      "ttft_p50_ms": 1509.1124169994146,
+      "ttft_p99_ms": 2380.2030080347317,
+      "visible_ttft_p50_ms": 1509.1531880316325,
+      "visible_ttft_p99_ms": 2380.2741687861267,
+      "answer_ttft_p50_ms": 13494.143813033588,
+      "reasoning_tokens": 291.5,
+      "tpot_p50_ms": 66.16263572215932,
+      "itl_p99_ms": 1185.2062536787707,
+      "accept_pct": 37.812279463655614,
+      "accepted_per_step": 1.8906139731827805,
+      "step_ms": 191.25063932107594,
+      "steps": 2834.0,
+      "ttft_s_list": [
+        0.35,
+        1.42,
+        1.45,
+        1.47,
+        1.5,
+        1.51,
+        1.51,
+        1.51,
+        1.51,
+        1.51,
+        1.51,
+        1.51,
+        1.51,
+        1.52,
+        1.55,
+        2.53
+      ],
+      "e2e_s_list": [
+        26.21,
+        29.83,
+        29.96,
+        31.32,
+        31.52,
+        33.59,
+        33.79,
+        35.3,
+        35.32,
+        35.45,
+        35.49,
+        36.06,
+        36.97,
+        37.28,
+        38.44,
+        40.43
+      ],
+      "samples": [
+        "The user has pasted a chunk of text from \"The Valley of Fear\" (Sherlock Holmes). There's no actual question or instruction. The message is just the text. I should respond appropriately \u2014 likely asking",
+        "The user has pasted a chunk of text from \"The Valley of Fear\" (Chapter 2, \"Holmes Discourses on Causes and Effects\"). There's no actual question or instruction. The message ends mid-sentence (\"if only"
+      ]
+    },
+    {
+      "label": "needle-32768",
+      "haystack_tokens": 32768,
+      "prompt_tokens": 32892,
+      "found": 3,
+      "needles": 3,
+      "ok": true,
+      "ttft_s": 16.426516499952413,
+      "e2e_s": 20.176988709019497,
+      "prefill_tps": 2002.372201074725,
+      "answer": "SECRET-CODE-439563 | SECRET-CODE-258176 | SECRET-CODE-514002<|ERNIE_MASK|>right<|ERNIE_MASK|> |  | user A | The user wants me to extract pass phrases from the d"
+    },
+    {
+      "label": "needle-65536",
+      "haystack_tokens": 65536,
+      "prompt_tokens": 65662,
+      "found": 3,
+      "needles": 3,
+      "ok": true,
+      "ttft_s": 33.64647579099983,
+      "e2e_s": 38.08167504100129,
+      "prefill_tps": 1951.526822834862,
+      "answer": "SECRET-CODE-439563 | SECRET-CODE-258176 | SECRET-CODE-514002<|ERNIE_MASK|>check<|ERNIE_MASK|>SECRET-CODE-439563 | SECRET-CODE-258176 | SECRET-CODE-514002<|ERNIE"
+    },
+    {
+      "label": "needle-130000",
+      "haystack_tokens": 130000,
+      "prompt_tokens": 130125,
+      "found": 3,
+      "needles": 3,
+      "ok": true,
+      "ttft_s": 70.43045479198918,
+      "e2e_s": 73.70784520800225,
+      "prefill_tps": 1847.567226199433,
+      "answer": "SECRET-CODE-439563 | SECRET-CODE-258176 | SECRET-CODE-514002<|ERNIE_MASK|>outh<|ERNIE_MASK|>SECRET-CODE-439563 | SECRET-CODE-258176 | SECRET-CODE-514002<|ERNIE_"
+    }
+  ]
+}

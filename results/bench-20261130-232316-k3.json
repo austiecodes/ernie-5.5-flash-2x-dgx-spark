@@ -1,0 +1,169 @@
+{
+  "api": "http://127.0.0.1:8898",
+  "model": "baidu/ERNIE-5.5-Flash-Preview",
+  "quick": true,
+  "tag": "k3",
+  "results": [
+    {
+      "pos_rate": [
+        0.778,
+        0.524,
+        0.31
+      ],
+      "label": "decode-greedy-C1",
+      "concurrency": 1,
+      "n": 2,
+      "wall_s": 52.034058375051245,
+      "prompt_tokens": 2049,
+      "completion_tokens": 2048,
+      "agg_tps": 39.358836576582576,
+      "per_stream_tps": 39.66284627660286,
+      "ttft_p50_ms": 1391.5627919486724,
+      "ttft_p99_ms": 1529.7439758328255,
+      "visible_ttft_p50_ms": 1391.5627919486724,
+      "visible_ttft_p99_ms": 1529.7439758328255,
+      "answer_ttft_p50_ms": 1391.5627919486724,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 24.07167222582301,
+      "itl_p99_ms": 69.53337637591173,
+      "accept_pct": 53.74149659863946,
+      "accepted_per_step": 1.6122448979591837,
+      "step_ms": 38.80943073142893,
+      "steps": 784.0,
+      "ttft_s_list": [
+        1.25,
+        1.53
+      ],
+      "e2e_s_list": [
+        23.74,
+        28.29
+      ],
+      "samples": [
+        ".\n What have you to confess now? It's just as well for two fellows to\n know the worst of one another before they begin to live together.\"\n\n I laughed at this cross-examination. \"I keep a bull pup,\" I ",
+        ". Anatomy.--Accurate, but unsystematic.\n 9. Literature--Sensational.--Immense. He appears to know every detail\n of every horror perpetrated in the century.\n 10. Plays the violin well.\n 11. Is an exper"
+      ]
+    },
+    {
+      "pos_rate": [
+        0.729,
+        0.468,
+        0.265
+      ],
+      "label": "decode-greedy-C4",
+      "concurrency": 4,
+      "n": 4,
+      "wall_s": 45.33117137500085,
+      "prompt_tokens": 2049,
+      "completion_tokens": 4096,
+      "agg_tps": 90.35725033699117,
+      "per_stream_tps": 24.203232800838872,
+      "ttft_p50_ms": 2611.410124518443,
+      "ttft_p99_ms": 2612.6201657031197,
+      "visible_ttft_p50_ms": 2611.410124518443,
+      "visible_ttft_p99_ms": 2612.6201657031197,
+      "answer_ttft_p50_ms": 2611.410124518443,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 39.266549344577406,
+      "itl_p99_ms": 109.05036748852578,
+      "accept_pct": 48.74724393666065,
+      "accepted_per_step": 1.4624173180998197,
+      "step_ms": 57.424081783531115,
+      "steps": 1663.0,
+      "ttft_s_list": [
+        1.21,
+        2.61,
+        2.61,
+        2.61
+      ],
+      "e2e_s_list": [
+        39.01,
+        40.81,
+        44.76,
+        45.33
+      ],
+      "samples": [
+        ".\n What have you to confess now? It's just as well for two fellows to\n know the worst of one another before they begin to live together.\"\n\n I laughed at this cross-examination. \"I keep a bull pup,\" I ",
+        ". Anatomy.--Accurate, but unsystematic.\n 9. Sensational Literature.--Immense. He appears to know every detail\n of every horror perpetrated in the century.\n 10. Plays the violin well.\n 11. Is an expert"
+      ]
+    },
+    {
+      "pos_rate": [
+        0.856,
+        0.724,
+        0.633
+      ],
+      "label": "code-greedy-C1",
+      "concurrency": 1,
+      "n": 1,
+      "wall_s": 20.560152875026688,
+      "prompt_tokens": 24,
+      "completion_tokens": 1024,
+      "agg_tps": 49.805077142388264,
+      "per_stream_tps": 49.80574533155739,
+      "ttft_p50_ms": 187.53391702193767,
+      "ttft_p99_ms": 187.53391702193767,
+      "visible_ttft_p50_ms": 187.53391702193767,
+      "visible_ttft_p99_ms": 187.53391702193767,
+      "answer_ttft_p50_ms": 187.53391702193767,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 19.914313905120427,
+      "itl_p99_ms": 70.9035505435895,
+      "accept_pct": 73.77220480668757,
+      "accepted_per_step": 2.2131661442006267,
+      "step_ms": 44.073685319796304,
+      "steps": 319.0,
+      "ttft_s_list": [
+        0.19
+      ],
+      "e2e_s_list": [
+        20.56
+      ],
+      "samples": [
+        " The cache should support `get(key)` and `put(key, value)` operations, and have a configurable capacity. Include tests for basic operations, capacity eviction, and edge cases.\n```python\nfrom collectio"
+      ]
+    },
+    {
+      "pos_rate": [
+        0.763,
+        0.516,
+        0.354
+      ],
+      "label": "chat-C4",
+      "concurrency": 4,
+      "n": 4,
+      "wall_s": 26.197683915961534,
+      "prompt_tokens": 2073,
+      "completion_tokens": 2048,
+      "agg_tps": 78.17484960005223,
+      "per_stream_tps": 20.713335241198152,
+      "ttft_p50_ms": 4864.414957992267,
+      "ttft_p99_ms": 4865.458736764267,
+      "visible_ttft_p50_ms": 4864.455375005491,
+      "visible_ttft_p99_ms": 4865.50313758431,
+      "answer_ttft_p50_ms": 19292.749707994517,
+      "reasoning_tokens": 440,
+      "tpot_p50_ms": 40.13179403234459,
+      "itl_p99_ms": 123.42366641853005,
+      "accept_pct": 54.428754813863925,
+      "accepted_per_step": 1.6328626444159178,
+      "step_ms": 65.52970732880914,
+      "steps": 779.0,
+      "ttft_s_list": [
+        1.2,
+        4.86,
+        4.86,
+        4.87
+      ],
+      "e2e_s_list": [
+        23.21,
+        24.55,
+        25.1,
+        26.19
+      ],
+      "samples": [
+        "The user has pasted a chunk of text from Arthur Conan Doyle's \"A Study in Scarlet\" \u2014 Part II, Chapter 2 (\"The Flower of Utah\"). There's no explicit instruction. The message just ends mid-sentence: \"we",
+        "The user has pasted a chunk of text from A Study in Scarlet (Chapter III, \"John Ferrier Talks With The Prophet\"). There's no explicit instruction \u2014 just the text. The message ends mid-sentence: \"Full "
+      ]
+    }
+  ]
+}
