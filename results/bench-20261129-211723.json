@@ -1,0 +1,99 @@
+{
+  "api": "http://127.0.0.1:8898",
+  "model": "baidu/ERNIE-5.5-Flash-Preview",
+  "quick": true,
+  "results": [
+    {
+      "label": "chat-C4",
+      "concurrency": 4,
+      "n": 4,
+      "wall_s": 29.30613162496593,
+      "prompt_tokens": 2073,
+      "completion_tokens": 2048,
+      "agg_tps": 69.88298647561203,
+      "per_stream_tps": 17.974613000002513,
+      "ttft_p50_ms": 15917.348479502834,
+      "ttft_p99_ms": 21293.741376206744,
+      "tpot_p50_ms": 23.736126140879062,
+      "itl_p99_ms": 184.47194800712168,
+      "accept_pct": 28.26086956521739,
+      "accepted_per_step": 1.9782608695652173,
+      "ttft_s_list": [
+        11.37,
+        15.41,
+        16.42,
+        21.44
+      ],
+      "e2e_s_list": [
+        27.84,
+        28.25,
+        28.58,
+        29.31
+      ],
+      "samples": [
+        "That's Chapter 2 of *A Study in Scarlet* \u2014 \"The Science of Deduction\" \u2014 the scene where Stamford introduces Watson to Holmes in the chemical laboratory at St. Bart's.\n\nYou didn't include a request, so",
+        "This is the opening of *A Study in Scarlet* \u2014 the tail of Chapter I and the start of Chapter II, breaking off at item 8 of Watson's inventory (\"Chemistry.\u2014Profound\"), just before Anatomy, Sensational "
+      ]
+    },
+    {
+      "label": "decode-greedy-C1",
+      "concurrency": 1,
+      "n": 2,
+      "wall_s": 49.6530457920162,
+      "prompt_tokens": 2049,
+      "completion_tokens": 2048,
+      "agg_tps": 41.24621092890341,
+      "per_stream_tps": 46.73335720712473,
+      "ttft_p50_ms": 966.9548335368745,
+      "ttft_p99_ms": 1154.1024940239731,
+      "tpot_p50_ms": 23.322903836737293,
+      "itl_p99_ms": 83.02600974799137,
+      "accept_pct": 30.565293602103417,
+      "accepted_per_step": 2.1395705521472395,
+      "ttft_s_list": [
+        0.78,
+        1.16
+      ],
+      "e2e_s_list": [
+        16.32,
+        33.33
+      ],
+      "samples": [
+        " the last two months, and are not overmuch in need of\n visiting. He'll have to take us as we are.\"\n\n \"He has a good deal to thank you for,\" she answered, \"and so have I.\n He's awful fond of me. If tho",
+        " boded him no good--Ferrier ran to the door to\n greet the Mormon chief. The latter, however, accepted his salutations\n coldly, and followed him with a stern face into the sitting-room.\n\n \"Brother Ferr"
+      ]
+    },
+    {
+      "label": "decode-greedy-C4",
+      "concurrency": 4,
+      "n": 4,
+      "wall_s": 58.89496220892761,
+      "prompt_tokens": 2049,
+      "completion_tokens": 4096,
+      "agg_tps": 69.54754441423356,
+      "per_stream_tps": 17.830470348311938,
+      "ttft_p50_ms": 2454.3919165153056,
+      "ttft_p99_ms": 2456.0774469957687,
+      "tpot_p50_ms": 53.74235595900334,
+      "itl_p99_ms": 146.34580000070858,
+      "accept_pct": 18.61398859712519,
+      "accepted_per_step": 1.3029792017987634,
+      "ttft_s_list": [
+        0.27,
+        2.45,
+        2.45,
+        2.46
+      ],
+      "e2e_s_list": [
+        56.03,
+        57.29,
+        57.58,
+        58.89
+      ],
+      "samples": [
+        " the last two months, and are not overmuch in need of\n visiting. He'll have to take us as he finds us.\"\n\n \"He has a good deal to thank you for,\" she answered, \"and so have I.\n He's awful fond of me. I",
+        " boded him no good--Ferrier ran to the door and\n bowed before the Mormon chief. The latter, however, took his greeting\n with a cold face, and followed him with a stern expression into the\n sitting-roo"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,158 @@
+# ==============================================================================
+# ERNIE-5.5-Flash-Preview on 2x NVIDIA DGX Spark (GB10, SM121), TP=2 over ConnectX-7 RoCEv2.
+#
+# The same file runs on both nodes. scripts/start-ernie.sh passes the per-node
+# values (NODE_RANK, HEADLESS, VLLM_HOST_IP) as shell environment and everything
+# else through .env.ernie. Compose substitutes ${VAR} in `environment:` and
+# `volumes:` only; the command block uses `$$` and is evaluated by bash in the
+# container.
+#
+# Skeleton (host network, IPC, ulimits, /dev/infiniband, healthcheck) follows
+# MiaAI-Lab/DeepSeek-v4-Flash-DSpark-2x-DGX-Spark. Serve arguments and the NCCL
+# profile follow Xdd-xund/ERNIE-5.5-Flash-2x-DGX-Spark v0.3.0.
+# ==============================================================================
+
+services:
+  ernie55:
+    image: ${IMAGE:?set IMAGE in .env.ernie}
+    container_name: ${CONTAINER_NAME:-ernie55-dual-spark}
+    entrypoint: []
+    # Every `$$` is evaluated by bash inside the container from the environment block
+    # below, so compose interpolation happens only in `environment:` and `volumes:`.
+    command:
+      - bash
+      - -c
+      - |
+        set -euo pipefail
+        mkdir -p /root/.cache/ernie55/flight-recorder
+        flashindexer_args=()
+        if [[ "$${ENABLE_FLASHINDEXER:-1}" == "1" ]]; then
+          flashindexer_args=(--hf-overrides '{"enable_flashindexer": true}')
+        fi
+        dspark_args=()
+        if [[ "$${ENABLE_DSPARK:-1}" == "1" ]]; then
+          dspark_args=(--speculative-config "{\"method\":\"dspark\",\"num_speculative_tokens\":$$NUM_SPEC_TOKENS,\"draft_sample_method\":\"probabilistic\"}")
+        fi
+        exec vllm serve /opt/ernie/model \
+          --served-model-name "$$SERVED_MODEL_NAME" \
+          --trust-remote-code \
+          --tensor-parallel-size "$$TP_SIZE" \
+          --nnodes "$$NNODES" --node-rank "$$NODE_RANK" \
+          --master-addr "$$MASTER_ADDR" --master-port "$$MASTER_PORT" \
+          --distributed-executor-backend mp \
+          --moe-backend "$$MOE_BACKEND" \
+          --kv-cache-dtype "$$KV_CACHE_DTYPE" \
+          --max-model-len "$$MAX_MODEL_LEN" \
+          --max-num-seqs "$$MAX_NUM_SEQS" \
+          --max-num-batched-tokens "$$MAX_NUM_BATCHED_TOKENS" \
+          --gpu-memory-utilization "$$GPU_MEMORY_UTILIZATION" \
+          --load-format auto --safetensors-load-strategy lazy \
+          --enable-prefix-caching --enable-prompt-tokens-details \
+          --reasoning-parser ernie5 --tool-call-parser ernie5 --enable-auto-tool-choice \
+          --host "$$HOST" --port "$$PORT" \
+          "$${flashindexer_args[@]}" "$${dspark_args[@]}" \
+          $${HEADLESS:+--headless}
+
+    network_mode: host
+    ipc: host
+    shm_size: "64gb"
+    restart: "no"
+    stop_grace_period: 60s
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          if [ -n "$$HEADLESS" ]; then exit 0; fi;
+          python3 -c "import urllib.request,sys;
+          sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:${PORT}/health', timeout=5).status == 200 else 1)"
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 1500s
+    ulimits:
+      memlock: -1
+      stack: 67108864
+    gpus: all
+    cap_add:
+      - IPC_LOCK
+      - SYS_NICE
+    devices:
+      - /dev/infiniband:/dev/infiniband
+    environment:
+      # --- role (set by the launcher per node) ---
+      NODE_RANK: ${NODE_RANK:-0}
+      HEADLESS: ${HEADLESS:-}
+      VLLM_HOST_IP: ${VLLM_HOST_IP:?set VLLM_HOST_IP per node}
+
+      # --- serve parameters (see .env.ernie.example) ---
+      SERVED_MODEL_NAME: ${SERVED_MODEL_NAME:?set SERVED_MODEL_NAME}
+      TP_SIZE: ${TP_SIZE:-2}
+      NNODES: "2"
+      MASTER_ADDR: ${MASTER_ADDR:?set MASTER_ADDR}
+      MASTER_PORT: ${MASTER_PORT:-50055}
+      HOST: ${HOST:-0.0.0.0}
+      PORT: ${PORT:-8898}
+      MOE_BACKEND: ${MOE_BACKEND:-b12x}
+      KV_CACHE_DTYPE: ${KV_CACHE_DTYPE:-fp8}
+      MAX_MODEL_LEN: ${MAX_MODEL_LEN:-131072}
+      MAX_NUM_SEQS: ${MAX_NUM_SEQS:-8}
+      MAX_NUM_BATCHED_TOKENS: ${MAX_NUM_BATCHED_TOKENS:-8192}
+      GPU_MEMORY_UTILIZATION: ${GPU_MEMORY_UTILIZATION:-0.86}
+      ENABLE_DSPARK: ${ENABLE_DSPARK:-1}
+      NUM_SPEC_TOKENS: ${NUM_SPEC_TOKENS:-7}
+      ENABLE_FLASHINDEXER: ${ENABLE_FLASHINDEXER:-1}
+
+      # --- ConnectX-7 RoCEv2 fabric (profile validated by Xdd-xund on two Sparks) ---
+      NCCL_NET: IB
+      NCCL_IB_DISABLE: "0"
+      NCCL_IB_HCA: ${RDMA_HCAS:?set RDMA_HCAS}
+      NCCL_SOCKET_IFNAME: ${FABRIC_IFNAME:?set FABRIC_IFNAME}
+      GLOO_SOCKET_IFNAME: ${FABRIC_IFNAME}
+      TP_SOCKET_IFNAME: ${FABRIC_IFNAME}
+      NCCL_IB_GID_INDEX: "${NCCL_IB_GID_INDEX:-3}"
+      NCCL_IB_ROCE_VERSION_NUM: "2"
+      NCCL_IB_ADDR_FAMILY: AF_INET
+      NCCL_IB_SUBNET_AWARE_ROUTING: "1"
+      NCCL_IB_SUBNET_PREFIX_LEN: "${FABRIC_PREFIX_LEN:-24}"
+      NCCL_IB_MERGE_NICS: "0"
+      NCCL_IB_AUTO_DETECT: "0"
+      NCCL_CROSS_NIC: "0"
+      NCCL_CUMEM_ENABLE: "0"
+      NCCL_NVLS_ENABLE: "0"
+      NCCL_GIN_ENABLE: "0"
+      NCCL_PROTO: "LL,Simple"
+      NCCL_MAX_NCHANNELS: "${NCCL_MAX_NCHANNELS:-4}"
+      NCCL_MIN_NCHANNELS: "${NCCL_MIN_NCHANNELS:-1}"
+      NCCL_IB_QPS_PER_CONNECTION: "1"
+      NCCL_IGNORE_CPU_AFFINITY: "1"
+      NCCL_DEBUG: ${NCCL_DEBUG:-WARN}
+
+      # --- timeouts and NCCL flight recorder (dump on hang; files land in CACHE_DIR) ---
+      OMP_NUM_THREADS: "8"
+      TORCH_NCCL_ASYNC_ERROR_HANDLING: "1"
+      TORCH_NCCL_HEARTBEAT_TIMEOUT_SEC: "300"
+      TORCH_FR_BUFFER_SIZE: "2000"
+      TORCH_NCCL_DUMP_ON_TIMEOUT: "1"
+      TORCH_NCCL_ENABLE_MONITORING: "1"
+      TORCH_FR_DUMP_TEMP_FILE: /root/.cache/ernie55/flight-recorder/fr_trace_
+      TORCH_NCCL_DEBUG_INFO_PIPE_FILE: /root/.cache/ernie55/flight-recorder/fr_dump_pipe_
+
+      # --- loader: drop shard page cache (unified memory), no network ---
+      MBX_LOAD_DROP_CACHE: "1"
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+      VLLM_ENGINE_READY_TIMEOUT_S: "3600"
+      PYTHONUNBUFFERED: "1"
+
+      # --- JIT caches, persisted through the CACHE_DIR bind ---
+      XDG_CACHE_HOME: /root/.cache/ernie55/xdg
+      FLASHINFER_WORKSPACE_BASE: /root/.cache/ernie55/flashinfer
+      DG_JIT_CACHE_DIR: /root/.cache/ernie55/deep_gemm
+      TRITON_CACHE_DIR: /root/.cache/ernie55/triton
+      TILELANG_CACHE_DIR: /root/.cache/ernie55/tilelang
+      TORCHINDUCTOR_CACHE_DIR: /root/.cache/ernie55/inductor
+      VLLM_CACHE_ROOT: /root/.cache/ernie55/vllm
+
+    volumes:
+      - ${MODEL_DIR:?set MODEL_DIR}:/opt/ernie/model:ro
+      - ${CACHE_DIR:?set CACHE_DIR}:/root/.cache/ernie55

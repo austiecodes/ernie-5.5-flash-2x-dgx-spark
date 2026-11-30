@@ -1,0 +1,10 @@
+[project]
+name = "ernie-bench"
+version = "0.1.0"
+description = "HTTP load test client for the ERNIE-5.5-Flash-Preview vLLM service on dgx0"
+requires-python = ">=3.12"
+dependencies = [
+    "httpx>=0.28",
+    "numpy>=2.0",
+    "tokenizers>=0.22",
+]

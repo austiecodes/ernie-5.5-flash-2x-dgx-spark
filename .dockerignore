@@ -1,0 +1,11 @@
+# Keep the build context to Dockerfile + patches/.
+.git
+.gitignore
+.env
+.env.*
+__pycache__/
+*.py[cod]
+*.log
+*.md
+LICENSE*
+scripts/

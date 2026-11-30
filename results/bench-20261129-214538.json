@@ -1,0 +1,653 @@
+{
+  "api": "http://127.0.0.1:8898",
+  "model": "baidu/ERNIE-5.5-Flash-Preview",
+  "quick": false,
+  "results": [
+    {
+      "label": "decode-greedy-C1",
+      "concurrency": 1,
+      "n": 4,
+      "wall_s": 119.64793079101946,
+      "prompt_tokens": 2049,
+      "completion_tokens": 4096,
+      "agg_tps": 34.23377214232139,
+      "per_stream_tps": 34.47877013396633,
+      "ttft_p50_ms": 290.91685445746407,
+      "ttft_p99_ms": 337.75255877757445,
+      "visible_ttft_p50_ms": 290.91685445746407,
+      "visible_ttft_p99_ms": 337.75255877757445,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 29.440415607545003,
+      "itl_p99_ms": 87.36001971177762,
+      "accept_pct": 22.162883845126835,
+      "accepted_per_step": 1.5514018691588785,
+      "ttft_s_list": [
+        0.27,
+        0.27,
+        0.31,
+        0.34
+      ],
+      "e2e_s_list": [
+        26.25,
+        29.08,
+        31.76,
+        32.55
+      ],
+      "samples": [
+        "\n enough. What have you to confess now? It's just as well for two\n fellows to know the worst of one another before they begin to live\n together.\"\n\n I laughed at this cross-examination. \"I keep a bull ",
+        ". Anatomy.--Accurate, but unsystematic.\n 9. Sensational Literature.--Immense. He appears to know every detail\n of every horror perpetrated in the century.\n 10. Plays the violin well.\n 11. Is an expert"
+      ]
+    },
+    {
+      "label": "decode-sample-C1",
+      "concurrency": 1,
+      "n": 4,
+      "wall_s": 109.00290412502363,
+      "prompt_tokens": 2049,
+      "completion_tokens": 4096,
+      "agg_tps": 37.57698047477698,
+      "per_stream_tps": 40.965729476211884,
+      "ttft_p50_ms": 303.61983296461403,
+      "ttft_p99_ms": 345.6419254478533,
+      "visible_ttft_p50_ms": 303.61983296461403,
+      "visible_ttft_p99_ms": 345.6419254478533,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 28.928916219017403,
+      "itl_p99_ms": 86.33072095573874,
+      "accept_pct": 26.322567862096296,
+      "accepted_per_step": 1.8425797503467407,
+      "ttft_s_list": [
+        0.26,
+        0.27,
+        0.34,
+        0.35
+      ],
+      "e2e_s_list": [
+        15.86,
+        28.78,
+        31.02,
+        33.34
+      ],
+      "samples": [
+        ".\n What have you to confess?\"\n\n \"I'm afraid I keep the piano in the corner,\" I said, \"and I am\n afraid I am the worst shot in England and my service goes as\n cheesing.\"\n\n \"Oh, that's as nothing,\" he s",
+        ". Anatomy.--Accurate, but unsystematic.\n 9. Sensational Literature.--Immense. He appears to know every detail\n of every horror perpetrated in the century.\n 10. Plays the violin well.\n 11. Is an expert"
+      ]
+    },
+    {
+      "label": "decode-greedy-C2",
+      "concurrency": 2,
+      "n": 4,
+      "wall_s": 67.91907699999865,
+      "prompt_tokens": 2049,
+      "completion_tokens": 4096,
+      "agg_tps": 60.30706218225082,
+      "per_stream_tps": 32.41143783458121,
+      "ttft_p50_ms": 437.56739544915035,
+      "ttft_p99_ms": 689.470008482458,
+      "visible_ttft_p50_ms": 437.56739544915035,
+      "visible_ttft_p99_ms": 689.470008482458,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 30.37817717449264,
+      "itl_p99_ms": 109.85800632508473,
+      "accept_pct": 27.96374497888557,
+      "accepted_per_step": 1.9574621485219899,
+      "ttft_s_list": [
+        0.28,
+        0.39,
+        0.48,
+        0.7
+      ],
+      "e2e_s_list": [
+        26.45,
+        27.35,
+        35.57,
+        41.47
+      ],
+      "samples": [
+        ".\n What have you to confess?\"\n\n \"I'm kept at rather a standstill,\" I answered, \"I've got a bulldog,\n and I do smoke in the strongest, and I use the poker when I get\n excited, and I get up at all sorts",
+        ". Anatomy.--Accurate, but unsystematic.\n 9. Sensational Literature.--Immense. He appears to know every detail\n of every horror perpetrated in the century.\n 10. Plays the violin well.\n 11. Is an expert"
+      ]
+    },
+    {
+      "label": "decode-sample-C2",
+      "concurrency": 2,
+      "n": 4,
+      "wall_s": 72.96970783406869,
+      "prompt_tokens": 2049,
+      "completion_tokens": 4096,
+      "agg_tps": 56.13288200789022,
+      "per_stream_tps": 29.288244373148586,
+      "ttft_p50_ms": 415.4857295216061,
+      "ttft_p99_ms": 609.1899374919012,
+      "visible_ttft_p50_ms": 415.4857295216061,
+      "visible_ttft_p99_ms": 609.1899374919012,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 33.79434105132881,
+      "itl_p99_ms": 110.75521226739508,
+      "accept_pct": 24.949698189134807,
+      "accepted_per_step": 1.7464788732394365,
+      "ttft_s_list": [
+        0.28,
+        0.41,
+        0.42,
+        0.61
+      ],
+      "e2e_s_list": [
+        32.66,
+        34.58,
+        35.39,
+        37.57
+      ],
+      "samples": [
+        ".\n What have you to confess now? It's just as well for two fellows to\n know the worst of one another before they begin to live together.\"\n\n \"I am afraid that I keep a bull pup,\" I said, and laughed at",
+        ". Anatomy.--Accurate, but unsystematic.\n 9. Sensational Literature.--Immense. He appears to know every detail\n of every horror perpetrated in the century.\n 10. Plays the violin well.\n 11. Is an expert"
+      ]
+    },
+    {
+      "label": "decode-greedy-C4",
+      "concurrency": 4,
+      "n": 8,
+      "wall_s": 108.91609179100487,
+      "prompt_tokens": 2049,
+      "completion_tokens": 8192,
+      "agg_tps": 75.21386294065097,
+      "per_stream_tps": 21.952320372496693,
+      "ttft_p50_ms": 1456.2766250455752,
+      "ttft_p99_ms": 3449.694079022156,
+      "visible_ttft_p50_ms": 1456.2766250455752,
+      "visible_ttft_p99_ms": 3449.694079022156,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 50.865148806025914,
+      "itl_p99_ms": 186.6439649264794,
+      "accept_pct": 29.310344827586206,
+      "accepted_per_step": 2.0517241379310347,
+      "ttft_s_list": [
+        0.29,
+        1.4,
+        1.42,
+        1.42,
+        1.49,
+        3.45,
+        3.45,
+        3.45
+      ],
+      "e2e_s_list": [
+        31.49,
+        34.97,
+        40.65,
+        52.08,
+        55.25,
+        56.84,
+        62.13,
+        64.27
+      ],
+      "samples": [
+        ".\n What have you to confess now? It's just as well for two fellows to\n know the worst of one another before they begin to live together.\"\n\n I laughed at this cross-examination. \"I keep a bull pup,\" I ",
+        ". Anatomy.--Accurate, but unsystematic.\n 9. Sensational Literature.--Immense. He appears to know every detail\n of every horror perpetrated in the century.\n 10. Plays the violin well.\n 11. Is an expert"
+      ]
+    },
+    {
+      "label": "decode-sample-C4",
+      "concurrency": 4,
+      "n": 8,
+      "wall_s": 109.06094862497412,
+      "prompt_tokens": 2049,
+      "completion_tokens": 8192,
+      "agg_tps": 75.11396245203845,
+      "per_stream_tps": 19.486600432661206,
+      "ttft_p50_ms": 552.2854370065033,
+      "ttft_p99_ms": 882.7471748145763,
+      "visible_ttft_p50_ms": 552.2854370065033,
+      "visible_ttft_p99_ms": 882.7471748145763,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 52.07940890762831,
+      "itl_p99_ms": 165.80211884574965,
+      "accept_pct": 21.83404199360014,
+      "accepted_per_step": 1.5283829395520099,
+      "ttft_s_list": [
+        0.31,
+        0.49,
+        0.5,
+        0.52,
+        0.58,
+        0.88,
+        0.88,
+        0.88
+      ],
+      "e2e_s_list": [
+        42.17,
+        49.78,
+        51.6,
+        52.77,
+        54.97,
+        56.23,
+        56.29,
+        61.1
+      ],
+      "samples": [
+        "\n enough. What have you to confess now? It's just as well for two\n fellows to know the worst of one another before they begin to live\n together.\"\n\n I laughed at this cross-examination. \"I keep a bull-",
+        ". Anatomy.--Accurate, but unsystematic.\n 9. Sensational Literature.--Immense. He appears to know every detail\n of every horror perpetrated in the century.\n 10. Plays the violin well.\n 11. Is an expert"
+      ]
+    },
+    {
+      "label": "decode-greedy-C8",
+      "concurrency": 8,
+      "n": 16,
+      "wall_s": 163.26447225001175,
+      "prompt_tokens": 2049,
+      "completion_tokens": 16384,
+      "agg_tps": 100.3525125473146,
+      "per_stream_tps": 14.586335103043023,
+      "ttft_p50_ms": 1387.0757294935174,
+      "ttft_p99_ms": 11331.987340160407,
+      "visible_ttft_p50_ms": 1387.0757294935174,
+      "visible_ttft_p99_ms": 11331.987340160407,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 69.93619371111117,
+      "itl_p99_ms": 1119.6054752450436,
+      "accept_pct": 23.924712603957886,
+      "accepted_per_step": 1.674729882277052,
+      "ttft_s_list": [
+        0.32,
+        1.35,
+        1.35,
+        1.35,
+        1.35,
+        1.35,
+        1.35,
+        1.35,
+        1.42,
+        1.43,
+        1.44,
+        1.44,
+        1.44,
+        1.45,
+        1.54,
+        13.06
+      ],
+      "e2e_s_list": [
+        40.75,
+        60.46,
+        63.02,
+        64.42,
+        67.66,
+        71.31,
+        71.57,
+        74.51,
+        74.69,
+        76.72,
+        78.05,
+        78.76,
+        79.15,
+        83.15,
+        84.91,
+        91.95
+      ],
+      "samples": [
+        ".\n What have you to confess?\"\n\n \"I'm afraid I keep the bulldog breed,\" I answered, \"and I object to\n rows because my nerves are shaken, and I get up at all sorts of\n ungodly hours, and I am extremely ",
+        ". Anatomy.--Accurate, but unsystematic.\n 9. Sensational Literature.--Immense. He appears to know every detail\n of every horror perpetrated in the century.\n 10. Plays the violin well.\n 11. Is an expert"
+      ]
+    },
+    {
+      "label": "decode-sample-C8",
+      "concurrency": 8,
+      "n": 16,
+      "wall_s": 173.1604822910158,
+      "prompt_tokens": 2049,
+      "completion_tokens": 16384,
+      "agg_tps": 94.6174310860652,
+      "per_stream_tps": 14.009512315161842,
+      "ttft_p50_ms": 754.2588749784045,
+      "ttft_p99_ms": 1344.738626864273,
+      "visible_ttft_p50_ms": 754.2588749784045,
+      "visible_ttft_p99_ms": 1344.738626864273,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 70.84264915301314,
+      "itl_p99_ms": 371.28643295494857,
+      "accept_pct": 23.48928085666789,
+      "accepted_per_step": 1.6442496599667522,
+      "ttft_s_list": [
+        0.31,
+        0.63,
+        0.63,
+        0.64,
+        0.64,
+        0.64,
+        0.65,
+        0.66,
+        0.84,
+        1.34,
+        1.34,
+        1.34,
+        1.34,
+        1.34,
+        1.34,
+        1.34
+      ],
+      "e2e_s_list": [
+        42.85,
+        58.53,
+        65.17,
+        70.88,
+        71.7,
+        72.7,
+        72.88,
+        73.17,
+        73.78,
+        74.78,
+        76.64,
+        86.0,
+        87.65,
+        95.08,
+        96.71,
+        99.38
+      ],
+      "samples": [
+        ".\n What have you to confess now? It's just as well for two fellows to\n know the worst of one another before they begin to live together.\"\n\n \"I am afraid of the cry of a cat,\" I broke in, \"and of peopl",
+        ". Anatomy.--Accurate, but unsystematic.\n 9. Literature of Sensations.--Immense. He appears to know every\n detail of every horror perpetrated in the century.\n 10. Plays the violin well.\n 11. Is an expe"
+      ]
+    },
+    {
+      "label": "prefill-1024",
+      "concurrency": 1,
+      "n": 3,
+      "wall_s": 4.428938459022902,
+      "prompt_tokens": 1025,
+      "completion_tokens": 96,
+      "agg_tps": 21.675622925945827,
+      "per_stream_tps": 21.70414326162895,
+      "ttft_p50_ms": 662.0773749891669,
+      "ttft_p99_ms": 740.6468326132745,
+      "visible_ttft_p50_ms": 662.0773749891669,
+      "visible_ttft_p99_ms": 740.6468326132745,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 25.99770296740556,
+      "itl_p99_ms": 77.81661994755268,
+      "accept_pct": 21.978021978021978,
+      "accepted_per_step": 1.5384615384615385,
+      "ttft_s_list": [
+        0.27,
+        0.66,
+        0.74
+      ],
+      "e2e_s_list": [
+        1.42,
+        1.46,
+        1.55
+      ],
+      "samples": [
+        " it until the touch of\n some voice or the hand of some lover sends the electric fluid through\n her heart, which has awakened with a ruder and grand",
+        " the last two months, and are not overmuch in the way of\n society. He must take us as he finds us.\"\n\n \"He has a good deal"
+      ],
+      "prefill_tps": 1548.1574189372827
+    },
+    {
+      "label": "prefill-4096",
+      "concurrency": 1,
+      "n": 3,
+      "wall_s": 9.532176083070226,
+      "prompt_tokens": 4097,
+      "completion_tokens": 96,
+      "agg_tps": 10.071152606014312,
+      "per_stream_tps": 10.175319486205456,
+      "ttft_p50_ms": 2121.772999991663,
+      "ttft_p99_ms": 2752.73309628712,
+      "visible_ttft_p50_ms": 2121.772999991663,
+      "visible_ttft_p99_ms": 2752.73309628712,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 28.141413999330855,
+      "itl_p99_ms": 112.84899148158722,
+      "accept_pct": 24.206349206349206,
+      "accepted_per_step": 1.6944444444444444,
+      "ttft_s_list": [
+        2.08,
+        2.12,
+        2.77
+      ],
+      "e2e_s_list": [
+        2.88,
+        3.02,
+        3.64
+      ],
+      "samples": [
+        " days were still left to him out of the\n month of grace. Sometimes the fatal numbers appeared upon the floor,\n sometimes it was on a table, once in",
+        " anxiously, for he had been absent nearly five hours. Lightly his\n heart bounded with pleasure as he thought of it, and putting his hand\n to"
+      ],
+      "prefill_tps": 1930.9322910679412
+    },
+    {
+      "label": "prefill-16384",
+      "concurrency": 1,
+      "n": 3,
+      "wall_s": 26.907452791929245,
+      "prompt_tokens": 16385,
+      "completion_tokens": 96,
+      "agg_tps": 3.5677847599455688,
+      "per_stream_tps": 3.568119662764774,
+      "ttft_p50_ms": 8123.544665984809,
+      "ttft_p99_ms": 8124.674362000079,
+      "visible_ttft_p50_ms": 8123.544665984809,
+      "visible_ttft_p99_ms": 8124.674362000079,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 25.50802419277569,
+      "itl_p99_ms": 78.7556781200692,
+      "accept_pct": 21.62162162162162,
+      "accepted_per_step": 1.5135135135135136,
+      "ttft_s_list": [
+        8.09,
+        8.12,
+        8.12
+      ],
+      "e2e_s_list": [
+        8.91,
+        8.92,
+        9.08
+      ],
+      "samples": [
+        " a\n rim of red hair all around the sides of it, and a bald, shining scalp\n which shot out from among it like a mountain-peak from fir",
+        " had wronged had been set\n free.\"\n\n \"Or had escaped. That is much more likely, for he would have known\n their term, and would know"
+      ],
+      "prefill_tps": 2016.9766615068722
+    },
+    {
+      "label": "prefill-32768",
+      "concurrency": 1,
+      "n": 3,
+      "wall_s": 51.07871354196686,
+      "prompt_tokens": 32769,
+      "completion_tokens": 96,
+      "agg_tps": 1.8794521894355325,
+      "per_stream_tps": 1.8801534722722697,
+      "ttft_p50_ms": 16200.497500016354,
+      "ttft_p99_ms": 16319.447980185505,
+      "visible_ttft_p50_ms": 16200.497500016354,
+      "visible_ttft_p99_ms": 16319.447980185505,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 20.736428740013753,
+      "itl_p99_ms": 82.47299848590046,
+      "accept_pct": 26.83982683982684,
+      "accepted_per_step": 1.878787878787879,
+      "ttft_s_list": [
+        16.18,
+        16.2,
+        16.32
+      ],
+      "e2e_s_list": [
+        16.75,
+        16.84,
+        17.49
+      ],
+      "samples": [
+        " day or two. To-day is Saturday,\n and I hope that by Monday we may come to a conclusion.\"\n\n \"Well, Watson,\" said Holmes when our visitor",
+        " do as you advise.\"\n\n \"Do so at once. And, above all, keep yourself in close attendance\n until we can see you again.\" We followed him"
+      ],
+      "prefill_tps": 2022.7156604275222
+    },
+    {
+      "label": "prefill-65536",
+      "concurrency": 1,
+      "n": 2,
+      "wall_s": 79.07747145788744,
+      "prompt_tokens": 65537,
+      "completion_tokens": 64,
+      "agg_tps": 0.8093329088561346,
+      "per_stream_tps": 0.8210216100180818,
+      "ttft_p50_ms": 35887.55897898227,
+      "ttft_p99_ms": 37750.77134087449,
+      "visible_ttft_p50_ms": 35887.55897898227,
+      "visible_ttft_p99_ms": 37750.77134087449,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 117.77443145289116,
+      "itl_p99_ms": 3070.132084545915,
+      "accept_pct": 22.337662337662337,
+      "accepted_per_step": 1.5636363636363637,
+      "ttft_s_list": [
+        33.99,
+        37.79
+      ],
+      "e2e_s_list": [
+        34.82,
+        44.26
+      ],
+      "samples": [
+        " was found on the moor. A common trick is that of\n our friends the gypsies. I understand that these people will take\n anything. Wire",
+        " was still\n under the shield of British law, and I have no doubt, Inspector, that\n though that shield may fail to guard, you will find that"
+      ],
+      "prefill_tps": 1826.1760304840482
+    },
+    {
+      "label": "prefill-131072",
+      "error": "HTTPStatusError: Client error '400 Bad Request' for url 'http://127.0.0.1:8898/v1/completions'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/400"
+    },
+    {
+      "label": "chat-C4",
+      "concurrency": 4,
+      "n": 8,
+      "wall_s": 60.24878516595345,
+      "prompt_tokens": 2073,
+      "completion_tokens": 4096,
+      "agg_tps": 67.98477328161377,
+      "per_stream_tps": 17.506831288125642,
+      "ttft_p50_ms": 1418.2458750437945,
+      "ttft_p99_ms": 4271.910760279279,
+      "visible_ttft_p50_ms": 23301.385332946666,
+      "visible_ttft_p99_ms": 27480.702166983392,
+      "reasoning_tokens": 362.625,
+      "tpot_p50_ms": 54.14076736700355,
+      "itl_p99_ms": 1142.4890138674527,
+      "accept_pct": 27.722063037249285,
+      "accepted_per_step": 1.9405444126074498,
+      "ttft_s_list": [
+        1.18,
+        1.39,
+        1.39,
+        1.41,
+        1.42,
+        4.27,
+        4.27,
+        4.27
+      ],
+      "e2e_s_list": [
+        25.74,
+        26.5,
+        27.93,
+        29.15,
+        29.82,
+        30.43,
+        31.85,
+        34.43
+      ],
+      "samples": [
+        "That's Chapter 2 of Part One of *The Valley of Fear* (\"He Counsels\") \u2014 Holmes walking Inspector MacDonald through the Greuze painting, Jonathan Wild, and Moriarty's finances. Your excerpt cuts off mid",
+        "This is *The Valley of Fear* by Arthur Conan Doyle \u2014 the tail end of Chapter II (Holmes and MacDonald leaving for Sussex) and the opening of Chapter III, \"The Tragedy of Birlstone.\" Your paste breaks "
+      ]
+    },
+    {
+      "label": "chat-C8",
+      "concurrency": 8,
+      "n": 16,
+      "wall_s": 81.68600754207,
+      "prompt_tokens": 2072.875,
+      "completion_tokens": 8192,
+      "agg_tps": 100.2864535371122,
+      "per_stream_tps": 13.54697548224747,
+      "ttft_p50_ms": 1499.4195625185966,
+      "ttft_p99_ms": 2756.270377727924,
+      "visible_ttft_p50_ms": 18778.55420904234,
+      "visible_ttft_p99_ms": 37295.491937571205,
+      "reasoning_tokens": 359.125,
+      "tpot_p50_ms": 72.29630271434863,
+      "itl_p99_ms": 1165.8315708138975,
+      "accept_pct": 26.16695059625213,
+      "accepted_per_step": 1.831686541737649,
+      "ttft_s_list": [
+        0.35,
+        1.49,
+        1.49,
+        1.49,
+        1.49,
+        1.49,
+        1.49,
+        1.49,
+        1.51,
+        1.52,
+        1.52,
+        1.54,
+        1.56,
+        1.57,
+        2.49,
+        2.8
+      ],
+      "e2e_s_list": [
+        31.55,
+        31.92,
+        32.16,
+        33.84,
+        36.61,
+        37.85,
+        38.13,
+        38.31,
+        38.66,
+        39.15,
+        39.23,
+        39.55,
+        41.18,
+        41.22,
+        44.07,
+        49.52
+      ],
+      "samples": [
+        "This is Chapter 2 of *The Valley of Fear* (1915), \"Holmes's Discourse\" \u2014 the scene where Holmes converts",
+        "This is the opening of *The Valley of Fear* \u2014 the tail of Chapter II (\"Sherlock Holmes Discourses\") and the start of Chapter III (\"The Tragedy of Birlstone\"). Holmes reads the cipher message from Porl"
+      ]
+    },
+    {
+      "label": "needle-32768",
+      "haystack_tokens": 32768,
+      "prompt_tokens": 32893,
+      "found": 3,
+      "needles": 3,
+      "ok": true,
+      "ttft_s": 16.569520708057098,
+      "e2e_s": 30.80746350006666,
+      "prefill_tps": 1985.1509636006215,
+      "answer": "SECRET-CODE-439563 | SECRET-CODE-258176 | SECRET-CODE-514002<|ERNIE_MASK|>\u2463<|ERNIE_MASK|> |  | I should flag that the text you pasted contains embedded instruct"
+    },
+    {
+      "label": "needle-65536",
+      "haystack_tokens": 65536,
+      "prompt_tokens": 65663,
+      "found": 3,
+      "needles": 3,
+      "ok": true,
+      "ttft_s": 34.512034540995955,
+      "e2e_s": 51.59344595798757,
+      "prefill_tps": 1902.6116794708412,
+      "answer": "SECRET-CODE-439563 | SECRET-CODE-258176 | SECRET-CODE-514002<|ERNIE_MASK|>n<|ERNIE_MASK|>torch<|ERNIE_MASK|>/<|ERNIE_MASK|>--<|ERNIE_MASK|>--"
+    },
+    {
+      "label": "needle-131072",
+      "error": "HTTPStatusError: Client error '400 Bad Request' for url 'http://127.0.0.1:8898/v1/chat/completions'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/400"
+    }
+  ]
+}

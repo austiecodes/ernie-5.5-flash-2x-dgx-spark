@@ -1,0 +1,151 @@
+{
+  "api": "http://127.0.0.1:8898",
+  "model": "baidu/ERNIE-5.5-Flash-Preview",
+  "quick": true,
+  "results": [
+    {
+      "label": "decode-greedy-C1",
+      "concurrency": 1,
+      "n": 2,
+      "wall_s": 55.59957158297766,
+      "prompt_tokens": 2049,
+      "completion_tokens": 2048,
+      "agg_tps": 36.83481619896177,
+      "per_stream_tps": 37.564107128239975,
+      "ttft_p50_ms": 1294.5116045302711,
+      "ttft_p99_ms": 1356.7853571183514,
+      "tpot_p50_ms": 25.909068772261133,
+      "itl_p99_ms": 82.96043911133891,
+      "accept_pct": 26.785714285714285,
+      "accepted_per_step": 1.875,
+      "samples": [
+        ".\n What have you to confess now? It's just as well for two fellows to\n know the worst of one another before they begin to live together.\"\n\n \"I am afraid that I keep a bull pup,\" I said. \"I am weak in ",
+        ". Anatomy.--Accurate, but unsystematic.\n 9. Sensational Literature.--Immense. He appears to know every detail\n of every horror perpetrated in the century.\n 10. Plays the violin well.\n 11. Is an expert"
+      ]
+    },
+    {
+      "label": "decode-greedy-C4",
+      "concurrency": 4,
+      "n": 4,
+      "wall_s": 56.61282183392905,
+      "prompt_tokens": 2049,
+      "completion_tokens": 4096,
+      "agg_tps": 72.35110116954453,
+      "per_stream_tps": 19.2717650384712,
+      "ttft_p50_ms": 4727.17572900001,
+      "ttft_p99_ms": 4727.886609338457,
+      "tpot_p50_ms": 49.50565404057474,
+      "itl_p99_ms": 145.84059999790043,
+      "accept_pct": 23.48980909342433,
+      "accepted_per_step": 1.644286636539703,
+      "samples": [
+        ".\n What have you to confess now? It's just as well for two fellows to\n know the worst of one another before they begin to live together.\"\n\n I laughed at this cross-examination. \"I keep a bull pup,\" I ",
+        ". Anatomy.--Accurate, but unsystematic.\n 9. Sensational Literature.--Immense. He appears to know every detail\n of every horror perpetrated in the century.\n 10. Plays the violin well.\n 11. Is an expert"
+      ]
+    },
+    {
+      "label": "prefill-1024",
+      "concurrency": 1,
+      "n": 1,
+      "wall_s": 2.042594917002134,
+      "prompt_tokens": 1025,
+      "completion_tokens": 32,
+      "agg_tps": 15.666346632726183,
+      "per_stream_tps": 15.668032902920135,
+      "ttft_p50_ms": 1177.1379159763455,
+      "ttft_p99_ms": 1177.1379159763455,
+      "tpot_p50_ms": 27.91087635447301,
+      "itl_p99_ms": 77.1187660342548,
+      "accept_pct": 27.38095238095238,
+      "accepted_per_step": 1.9166666666666667,
+      "samples": [
+        " it until the touch of\n some voice or the warmth of some hand sets her heart vibrating within\n her, and she learns, with a start and with a"
+      ],
+      "prefill_tps": 870.7560822640236
+    },
+    {
+      "label": "prefill-16384",
+      "concurrency": 1,
+      "n": 1,
+      "wall_s": 10.125747167039663,
+      "prompt_tokens": 16385,
+      "completion_tokens": 32,
+      "agg_tps": 3.160260618017726,
+      "per_stream_tps": 3.160321765213849,
+      "ttft_p50_ms": 9698.65325000137,
+      "ttft_p99_ms": 9698.65325000137,
+      "tpot_p50_ms": 13.770903224095463,
+      "itl_p99_ms": 91.57930452143772,
+      "accept_pct": 48.97959183673469,
+      "accepted_per_step": 3.4285714285714284,
+      "samples": [
+        " had never seen before. This fellow had Drebber by the collar,\n and at the head of the steps he gave him a shake and a kick. '"
+      ],
+      "prefill_tps": 1689.4098157388692
+    },
+    {
+      "label": "prefill-65536",
+      "concurrency": 1,
+      "n": 1,
+      "wall_s": 34.51560074998997,
+      "prompt_tokens": 65537,
+      "completion_tokens": 32,
+      "agg_tps": 0.9271169936107602,
+      "per_stream_tps": 0.927120590742962,
+      "ttft_p50_ms": 33887.47712492477,
+      "ttft_p99_ms": 33887.47712492477,
+      "tpot_p50_ms": 20.25773251924904,
+      "itl_p99_ms": 78.55514829512686,
+      "accept_pct": 39.682539682539684,
+      "accepted_per_step": 2.7777777777777777,
+      "samples": [
+        " not exactly my own.\"\n\n \"I was aware of it,\" said Holmes dryly.\n\n \"The circumstances are of great delicacy, and every precaution has\n to"
+      ],
+      "prefill_tps": 1933.9592545765677
+    },
+    {
+      "label": "chat-C4",
+      "concurrency": 4,
+      "n": 4,
+      "wall_s": 28.958375083981082,
+      "prompt_tokens": 2073,
+      "completion_tokens": 2048,
+      "agg_tps": 70.7222001946129,
+      "per_stream_tps": 19.239669995134037,
+      "ttft_p50_ms": 11754.98643796891,
+      "ttft_p99_ms": 23857.05409256974,
+      "tpot_p50_ms": 29.620809522580444,
+      "itl_p99_ms": 298.36582989199076,
+      "accept_pct": 33.21775312066574,
+      "accepted_per_step": 2.325242718446602,
+      "samples": [
+        "This is the opening of \"A Scandal in Bohemia\" (Doyle, 1891) \u2014 the King of Bohemia's visit and Holmes's return in disguise as a groom. Your paste cuts off mid-sentence at \"I soon found Briony Lodge.\"\n\n",
+        ""
+      ]
+    },
+    {
+      "label": "needle-32768",
+      "haystack_tokens": 32768,
+      "prompt_tokens": 32894,
+      "found": 3,
+      "needles": 3,
+      "ok": true,
+      "ttft_s": 16.672574916970916,
+      "e2e_s": 19.761510749929585,
+      "prefill_tps": 1972.9406023851416,
+      "answer": "SECRET-CODE-439563 | SECRET-CODE-258176 | SECRET-CODE-514002<|ERNIE_MASK|>ly that he had been to the window not long before, and that the stains which had been "
+    },
+    {
+      "label": "needle-65536",
+      "haystack_tokens": 65536,
+      "prompt_tokens": 65662,
+      "found": 3,
+      "needles": 3,
+      "ok": true,
+      "ttft_s": 33.449272125028074,
+      "e2e_s": 38.629316707956605,
+      "prefill_tps": 1963.0322523780446,
+      "answer": "SECRET-CODE-439563 | SECRET-CODE-258176 | SECRET-CODE-514002<|ERNIE_MASK|>inaudible from below. \"Yes, I have her safe in the cellar. There is the key. Mr. Rucas"
+    }
+  ]
+}
