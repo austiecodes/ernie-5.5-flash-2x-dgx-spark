@@ -27,7 +27,7 @@ scripts/stop-ernie.sh      both ranks down (--purge also clears the JIT cache)
 scripts/status-ernie.sh    rank states, API, NCCL transport lines
 scripts/logs-ernie.sh      tail head / worker / both
 scripts/smoke-ernie.sh     one chat completion and one timed greedy decode
-scripts/profile-ernie.sh    torch-profiler trace of one greedy request on both ranks
+scripts/profile-ernie.sh    torch-profiler trace of one greedy request on both ranks, then the per-step budget (trace_summary.py)
 scripts/sweep-spec-tokens.sh  restart per NUM_SPEC_TOKENS value and bench each (runs on the workstation)
 ```
 
@@ -101,7 +101,7 @@ medium and high.
 
 | Variable | Default | Notes |
 | --- | --- | --- |
-| `GPU_MEMORY_UTILIZATION` | `0.8776` | vLLM 0.32 profiles CUDA-graph memory before sizing the KV cache, so 0.86 now behaves like 0.8424 on older releases; 0.8776 restores the effective 0.86 (~80.5 GiB weights + ~17 GiB FP8 KV per node). Lower to 0.86 or 0.85 on OOM during CUDA-graph capture. |
+| `GPU_MEMORY_UTILIZATION` | `0.8776` | Verified 2026-11-30: 19.45 GiB KV per node (391,552 tokens, 2.99x at 131K) with no OOM during CUDA-graph capture. vLLM 0.32 profiles CUDA-graph memory before sizing the KV cache, so 0.86 now behaves like 0.8424 on older releases (15.02 GiB, 341,418 tokens). Lower to 0.86 or 0.85 on OOM. |
 | `MAX_MODEL_LEN` | `131072` | tedngai reached 400000 at 0.85 with `MAX_NUM_SEQS=3`. |
 | `MAX_NUM_SEQS` / `MAX_NUM_BATCHED_TOKENS` | `8` / `8192` | Peak activation memory scales with the batched-token budget; 16384 roughly doubles the 5.4 GiB profiling peak. |
 | `NUM_SPEC_TOKENS` | `7` | DSpark draft block. One verify step costs 60-95 ms and does not shrink when fewer drafts are accepted; k=7 accepts 91% (7.4 tokens/step) on greedy code but only 1.5-2.0 tokens/step on prose and chat. tedngai measured 5 as best for sampled chat. Sweep with `scripts/sweep-spec-tokens.sh`. |
@@ -125,9 +125,9 @@ under CUDA graphs.
 | Metric | Value |
 | --- | --- |
 | Cold start to `/v1/models` (empty JIT cache) | ~20 min (TileLang + FlashInfer SM120 JIT ~10 min) |
-| Warm start to `/v1/models` (JIT cache present) | 12.4 min: head loads 128 shards in 582 s, worker in 185 s; CUDA graphs 28 s; profile, KV cache and warmup 68 s |
+| Warm start to `/v1/models` (JIT cache present) | 13.3 min: head loads 128 shards in 581 s, worker in 167 s; CUDA graphs 28 s; profile, KV cache and warmup 64 s |
 | Weights per node | 80.51 GiB (main model, then the DSpark draft in a second pass) |
-| KV cache per node at `0.86` | 15.02 GiB = 341,418 tokens (2.60x at 131K context); vLLM reports 0.86 as effectively 0.8424 |
+| KV cache per node at `0.8776` | 19.45 GiB = 391,552 tokens (2.99x at 131K context); at `0.86`: 15.02 GiB = 341,418 tokens |
 | NCCL transport | `Using network IB`, `via NET/IB/0` and `NET/IB/1`, 4 channels, 2 HCAs |
 | Greedy decode, 1024 tokens, code prompt, C=1 | 78.8 tok/s, DSpark acceptance 91% (7.4 tokens/step, ~93 ms/step) |
 | Greedy decode, code prompt, C=2 / C=4 / C=8 | 135.5 / 207.5 / 289.7 tok/s aggregate (67.7 / 51.9 / 36.2 per stream) |
@@ -142,26 +142,54 @@ The bench numbers come from `results/bench-20261129-214538.md` (full matrix, bef
 the `code` section existed). Single-stream speed is `accepted tokens per step /
 step time`; at a fixed k=7 the step time stays within 60-95 ms while acceptance
 ranges from 1.96 to 7.4 tokens per step, so spec decoding only pays when the
-draft accepts well. Hyperflare's runtime decodes one token per 22 ms step
-without a draft (44.7 tok/s); vLLM here needs 75-95 ms per step. Closing that gap
-is the main performance lever; `scripts/profile-ernie.sh` shows where a step
-spends its time (DSpark draft loop, FlashIndexer, MoE kernels, or RoCE all-reduce).
-Xdd's reference on the same patch set: 66.75 tok/s C=1 greedy, 17.14 GiB KV.
+draft accepts well. Xdd's reference on the same patch set: 66.75 tok/s C=1 greedy,
+17.14 GiB KV.
 
-**Known follow-up: the head loads 3.2x slower than the worker** (582 s vs 185 s for
-the same 128 shards, same files, same fragmentation, no CPU throttling, no desktop
-contention). Rank 0 reads at ~250 MB/s in one thread at 100% CPU with `UVM GPU1 BH`
-at ~14%; rank 1 averages ~720 MB/s. Disk is not the limit: a cold single-thread
-`cat` of a 1.2 GiB shard runs at 2.3 GB/s on dgx0, so the loader is CPU-bound. The
-active loader is vLLM's own `safetensors_weights_iterator` (`--load-format auto`
-resolves to `hf`, `safe_open` + `get_tensor`), not fastsafetensors, and the SM121
-patch's `_mbx_fadvise_dontneed` runs after every shard (`MBX_LOAD_DROP_CACHE`,
-default 1). Experiments, one restart each: `MBX_LOAD_DROP_CACHE=0 scripts/start-ernie.sh`
-(keeps shards cached for the prefetch thread), `SAFETENSORS_PREFETCH_THREADS=8`,
-and a role swap (run the launcher from dgx1 with the addresses exchanged) to see
-whether the slowness follows the node or the rank. During a load, `pidstat -t -p
-$(pgrep -f VLLM::Worker_TP0) 5` on both nodes shows which thread is hot and on
-which core type (Cortex-X925 = cpus 5-9 and 15-19, Cortex-A725 = 0-4 and 10-14).
+### Where a decode step goes (torch profiler, 2026-11-30, k=7, code prompt, 3.7 tokens/step)
+
+`scripts/profile-ernie.sh 128` traces one greedy request on both ranks and
+`scripts/trace_summary.py` prints the budget. Ranks are symmetric; per step:
+
+| Kernel | calls/step | p50 | per step | share |
+| --- | ---: | ---: | ---: | ---: |
+| MoE expert GEMM `b12x MoEDynamicKernelSitu` (MXFP4) | 42 | 625 us | 27.0 ms | 38% |
+| dense FP8 GEMM `deep_gemm sm120_fp8_fp4` (MLA projections, shared expert) | 390 | 46 us | 23.9 ms | 34% |
+| `cutlass::Kernel2` (indexer GEMMs, 2 us p50 with a 68 us p90 tail) | 140 | 2 us | 9.2 ms | 13% |
+| NCCL all-reduce RING_LL over RoCE (2 per layer + 6 per draft step) | 174 | 27 us | 6.9 ms | 10% |
+| DSpark draft GEMV (cuBLAS, 3 layers x 7 draft steps x 2) | 41 | 119 us | 4.9 ms | 7% |
+| sparse MLA decode, DSpark Markov draft, norm/quant, routing, elementwise | | | ~8 ms | 11% |
+
+GPU busy time is 114% of the span (concurrent streams), so the step is GPU-bound,
+not CPU- or network-bound. The two GEMM families run near the LPDDR5X ceiling:
+625 us for ~27 distinct experts x 6.3 MB (MXFP4, TP half) is ~270 GB/s, and a
+61 us dense GEMM is ~16 MB of FP8 weights at the same rate. The cost therefore
+follows the bytes read per step: ~13 GB per rank for an 8-token verify (10
+experts per token out of 512, so 8 tokens touch 2-3x the experts of one token),
+against ~7 GB for a plain 1-token step, which is why Hyperflare's 22 ms/step is
+not reachable at k=7 but spec decoding still wins on code (3.7 tokens per 65 ms).
+Levers, in order: lower k for prose and chat (fewer distinct experts per MoE call
+and 4 fewer draft steps; watch `step` in the bench), torch.compile fusions
+(`fuse_allreduce_rms`, `fuse_norm_quant`; `compilation_config.mode` is `NONE`
+today), and the dense-GEMM path for M<=8 (`--linear-backend`).
+
+**Known follow-up: the head loads 3.5x slower than the worker** (581 s vs 167 s
+for the same 128 shards). Both ranks run the same loader path (`--load-format
+auto` resolves to `hf`: `safe_open` mmap + `get_tensor`, then `param.copy_()` ->
+`cuMemcpyHtoDAsync_v2`; no prefetch, because `--safetensors-load-strategy lazy`
+never prefetches and auto-prefetch is off on EXT4). `py-spy --native` on the head
+shows the main thread at 97% CPU inside `cuMemcpyHtoDAsync_v2` (utime 462 s /
+stime 50 s, i.e. the driver spin-waits while the mmap'd shard pages fault in
+from NVMe: 351 major faults/s). The worker does the same work in utime 161 s /
+stime 74 s. Ruled out: core type (the thread runs on an X925 core), display
+desktop (both nodes run gdm), kernel and disk settings (readahead 128 KB,
+`sched none`, ext4, identical), raw cold read speed (0.5-0.8 GB/s on both) and
+single-core memory bandwidth (22 GiB/s on both). Loaded shards are not resident
+after the load on either node (`MBX_LOAD_DROP_CACHE=1` is effective), so every
+start is cold. Remaining experiments, one restart each: `MBX_LOAD_DROP_CACHE=0
+scripts/start-ernie.sh` (keeps shards cached), `SAFETENSORS_PREFETCH_THREADS=8`
+(no effect unless the strategy becomes `prefetch`), and a role swap (run the
+launcher from dgx1 with the addresses exchanged) to see whether the slow copy
+path follows the node or the rank.
 
 ## Troubleshooting
 

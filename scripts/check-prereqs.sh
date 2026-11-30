@@ -100,11 +100,14 @@ if [[ "${SSH_OK}" -eq 1 ]]; then
 fi
 
 echo; echo "[5/8] Docker GPU access (named nvidia runtime or CDI), no stale container"
-docker info 2>/dev/null | grep -qE "Runtimes.*nvidia|nvidia.com/gpu=all" && pass "head Docker exposes the GPU (runtime or CDI)" || fail "head Docker has no nvidia runtime and no nvidia.com/gpu CDI device"
-if [[ "${SSH_OK}" -eq 1 ]] && ssh -n -o BatchMode=yes "${WORKER_SSH}" "docker info" 2>/dev/null | grep -qE "Runtimes.*nvidia|nvidia.com/gpu=all"; then
-  pass "worker Docker exposes the GPU (runtime or CDI)"
-else
-  fail "worker Docker has no nvidia runtime and no nvidia.com/gpu CDI device (or SSH failed)"
+# Capture, then grep: under pipefail a transient non-zero exit of `docker info` would
+# otherwise turn a matching pipeline into a FAIL.
+docker_gpu_re='Runtimes.*nvidia|nvidia.com/gpu=all'
+head_info="$(docker info 2>/dev/null || true)"
+grep -qE "${docker_gpu_re}" <<<"${head_info}" && pass "head Docker exposes the GPU (runtime or CDI)" || fail "head Docker has no nvidia runtime and no nvidia.com/gpu CDI device"
+if [[ "${SSH_OK}" -eq 1 ]]; then
+  worker_info="$(ssh -n -o BatchMode=yes "${WORKER_SSH}" "docker info" 2>/dev/null || true)"
+  grep -qE "${docker_gpu_re}" <<<"${worker_info}" && pass "worker Docker exposes the GPU (runtime or CDI)" || fail "worker Docker has no nvidia runtime and no nvidia.com/gpu CDI device (or SSH failed)"
 fi
 for node in head worker; do
   if [[ "${node}" == head ]]; then running="$(docker ps -q --filter "name=^${CONTAINER_NAME}$")"; else running="$(ssh -n -o BatchMode=yes "${WORKER_SSH}" "docker ps -q --filter 'name=^${CONTAINER_NAME}$'" 2>/dev/null)"; fi
