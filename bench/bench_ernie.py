@@ -5,18 +5,27 @@ Runs on the workstation and talks to the OpenAI-compatible API only, so the GPU
 host spends its CPU on inference. Prompts are exact-length token slices of a
 natural-text corpus (bench/corpus.txt) made with the model tokenizer
 (bench/tokenizer/tokenizer.json through the `tokenizers` library; no remote
-code). Every request streams, so TTFT is the time to the first generated token,
-TPOT is (e2e - TTFT) / (tokens - 1), and ITL is the gap between consecutive
-tokens. DSpark acceptance is read from /metrics deltas around each run.
+code). Every request streams. TTFT is the time to the first SSE data event, which is the
+first generated token. visible_ttft is the first text of any kind (reasoning or
+content); answer_ttft is the first content token, so for thinking chat it marks the
+end of the thinking phase. TPOT is (e2e - TTFT) / (tokens - 1), ITL is the gap
+between consecutive tokens, and step_ms is TPOT * accepted tokens per step, the
+fixed cost of one DSpark verify step. DSpark acceptance is read from /metrics
+deltas around each run.
 
 Sections
   decode   2048 in / 1024 out, concurrency 1..8, greedy and sampled (T=0.6)
+  code     natural-language coding tasks, greedy 1024 out: high DSpark acceptance,
+           the workload that scripts/smoke-ernie.sh measures
   prefill  1K..128K in / 32 out, concurrency 1: TTFT and prefill tok/s
   chat     chat template, thinking on, 2048 in / 512 out, sampled
   needle   3 pass phrases in a 32K / 64K / 128K haystack: correctness and TTFT
 
-Usage (from bench/):  uv run python bench_ernie.py [--api URL] [--model NAME] [--quick] [SECTION ...]
-Results: ../results/bench-<timestamp>.json and .md
+vLLM 0.32 streams thinking as `delta.reasoning`; `reasoning_content` is the
+pre-0.32 name and is read only as a fallback.
+
+Usage (from bench/):  uv run python bench_ernie.py [--api URL] [--model NAME] [--quick] [--tag TXT] [SECTION ...]
+Results: ../results/bench-<timestamp>[-tag].json and .md
 """
 from __future__ import annotations
 
@@ -72,14 +81,12 @@ class Corpus:
 async def stream_request(client: httpx.AsyncClient, url: str, payload: dict, sem: asyncio.Semaphore) -> dict:
     """One streamed request.
 
-    ttft is the time of the first SSE data event carrying a delta, which is the
-    first generated token even when the server-side reasoning parser buffers the
-    text (the ernie5 parser holds reasoning_content until </think>). visible_ttft
-    is the first non-empty content or reasoning_content delta.
+    ttft is the time of the first SSE data event carrying a delta. visible is the
+    first reasoning or content text; answer is the first content text.
     """
     async with sem:
         t0 = time.perf_counter()
-        ttft, visible, stamps, pieces, usage = None, None, [], [], None
+        ttft, visible, answer, stamps, pieces, usage = None, None, None, [], [], None
         try:
             async with client.stream("POST", url, json=payload) as r:
                 r.raise_for_status()
@@ -93,24 +100,31 @@ async def stream_request(client: httpx.AsyncClient, url: str, payload: dict, sem
                         continue
                     ch = ev["choices"][0]
                     if "text" in ch:
-                        piece = ch.get("text")
+                        piece, is_answer = ch.get("text"), True
                     else:
                         delta = ch.get("delta") or {}
-                        piece = delta.get("content") or delta.get("reasoning_content")
+                        piece = delta.get("content") or delta.get("reasoning") or delta.get("reasoning_content")
+                        is_answer = bool(delta.get("content"))
                     now = time.perf_counter()
                     if ttft is None:
                         ttft = now - t0
                     if piece:
                         if visible is None:
                             visible = now - t0
+                        if is_answer and answer is None:
+                            answer = now - t0
                         stamps.append(now)
                         pieces.append(piece)
+        except httpx.HTTPStatusError as e:
+            body = e.response.text.strip().replace("\n", " ")
+            return {"error": f"HTTP {e.response.status_code}: {body[:300]}"}
         except httpx.HTTPError as e:
             return {"error": f"{type(e).__name__}: {e}"}
         e2e = time.perf_counter() - t0
         return {
             "ttft": ttft or e2e,
             "visible_ttft": visible,
+            "answer_ttft": answer,
             "e2e": e2e,
             "itl": [b - a for a, b in zip(stamps, stamps[1:])],
             "text": "".join(pieces),
@@ -162,11 +176,14 @@ async def run_set(client, api, url, payloads, conc, label, args) -> dict:
         "ttft_p99_ms": pct([r["ttft"] for r in rs], 99) * 1000,
         "visible_ttft_p50_ms": pct([r["visible_ttft"] for r in rs if r["visible_ttft"]], 50) * 1000,
         "visible_ttft_p99_ms": pct([r["visible_ttft"] for r in rs if r["visible_ttft"]], 99) * 1000,
+        "answer_ttft_p50_ms": pct([r["answer_ttft"] for r in rs if r["answer_ttft"]], 50) * 1000,
         "reasoning_tokens": statistics.mean(r["usage"].get("completion_tokens_details", {}).get("reasoning_tokens", 0) or 0 for r in rs),
         "tpot_p50_ms": statistics.median(tpots) if tpots else float("nan"),
         "itl_p99_ms": pct(itls, 99),
         "accept_pct": 100 * dacc / ddraft if ddraft else float("nan"),
         "accepted_per_step": dacc / ddrafts if ddrafts else float("nan"),
+        "step_ms": statistics.median(tpots) * dacc / ddrafts if ddrafts and tpots else float("nan"),
+        "steps": ddrafts,
         "ttft_s_list": sorted(round(r["ttft"], 2) for r in rs),
         "e2e_s_list": sorted(round(r["e2e"], 2) for r in rs),
         "samples": [r["text"][:200] for r in rs[:2]],
@@ -177,15 +194,17 @@ async def run_set(client, api, url, payloads, conc, label, args) -> dict:
 
 def format_row(s: dict) -> str:
     ttfts = " ".join(f"{t:5.1f}" for t in s["ttft_s_list"][:8])
-    visible = ""
+    thinking = ""
     if s.get("reasoning_tokens"):
-        visible = f" | first visible {s['visible_ttft_p50_ms'] / 1000:5.1f} s p50 (reasoning buffered, ~{s['reasoning_tokens']:.0f} thinking tok)"
+        thinking = (f" | first reasoning {s['visible_ttft_p50_ms'] / 1000:5.1f} s, first answer "
+                    f"{s['answer_ttft_p50_ms'] / 1000:5.1f} s p50 (~{s['reasoning_tokens']:.0f} thinking tok)")
     return (
         f"{s['label']:20s} in={s['prompt_tokens']:7.0f} C={s['concurrency']:>2} n={s['n']:>2} | "
         f"out {s['agg_tps']:7.1f} tok/s ({s['per_stream_tps']:6.1f}/stream) | "
         f"TTFT p50 {s['ttft_p50_ms']:8.0f} p99 {s['ttft_p99_ms']:8.0f} ms [{ttfts}] | "
         f"TPOT p50 {s['tpot_p50_ms']:6.2f} ms ITL p99 {s['itl_p99_ms']:6.2f} ms | "
-        f"accept {s['accept_pct']:5.1f}% ({s['accepted_per_step']:4.2f}/step) | {s['wall_s']:.0f}s{visible}"
+        f"accept {s['accept_pct']:5.1f}% ({s['accepted_per_step']:4.2f}/step, step {s['step_ms']:5.1f} ms) | "
+        f"{s['wall_s']:.0f}s{thinking}"
     )
 
 
@@ -237,6 +256,14 @@ def needle_prompt(corpus: Corpus, haystack_tokens: int, n_needles=3, depths=(0.2
 
 
 # --------------------------------------------------------------------------- sections
+CODE_PROMPTS = [
+    "Write a complete Python implementation of an LRU cache class with type hints and docstrings, followed by unit tests.",
+    "Implement a thread-safe fixed-size ring buffer in Rust with tests.",
+    "Implement a red-black tree in Go with insert, delete and in-order traversal, with tests.",
+    "Write a C++ function that parses an ISO 8601 timestamp without the standard library, with tests.",
+]
+
+
 async def section_decode(client, api, args, corpus, results, quick):
     print("\n-- decode: 2048 in / 1024 out, natural text, ignore_eos --")
     url, spec = api + "/v1/completions", [(1, 4), (2, 4), (4, 8), (8, 16)]
@@ -249,6 +276,16 @@ async def section_decode(client, api, args, corpus, results, quick):
         if not quick:
             payloads = [completion_payload(args.model, p, 1024, 0.6, 0.95) for p in prompts[:n]]
             results.append(await run_set(client, api, url, payloads, conc, f"decode-sample-C{conc}", args))
+
+
+async def section_code(client, api, args, corpus, results, quick):
+    print("\n-- code: natural-language coding tasks, greedy 1024 out, ignore_eos --")
+    url, spec = api + "/v1/completions", [(1, 2), (4, 4)]
+    if quick:
+        spec = [(1, 1)]
+    for conc, n in spec:
+        payloads = [completion_payload(args.model, p, 1024, 0.0) for p in (CODE_PROMPTS * 2)[:n]]
+        results.append(await run_set(client, api, url, payloads, conc, f"code-greedy-C{conc}", args))
 
 
 async def section_prefill(client, api, args, corpus, results, quick):
@@ -320,21 +357,24 @@ async def main_async(args) -> int:
             return 1
         print(f"API {args.api} ready, model {args.model}, quick={args.quick}")
         results: list[dict] = []
+        sections = {"decode": section_decode, "code": section_code, "prefill": section_prefill,
+                    "chat": section_chat, "needle": section_needle}
         for section in args.sections:
-            await {"decode": section_decode, "prefill": section_prefill, "chat": section_chat, "needle": section_needle}[section](
-                client, args.api, args, corpus, results, args.quick)
+            await sections[section](client, args.api, args, corpus, results, args.quick)
 
     stamp = time.strftime("%Y%m%d-%H%M%S")
-    out = RESULTS / f"bench-{stamp}.json"
-    out.write_text(json.dumps({"api": args.api, "model": args.model, "quick": args.quick, "results": results}, indent=2))
-    md = RESULTS / f"bench-{stamp}.md"
-    lines = ["# ERNIE-5.5 Flash Preview benchmark", "", f"API: `{args.api}`  model: `{args.model}`  date: {stamp}  quick: {args.quick}", "",
-             "| run | in | C | n | out tok/s | per-stream | TTFT p50 (ms) | TTFT p99 (ms) | TPOT p50 (ms) | ITL p99 (ms) | accept % | acc/step | wall (s) |",
-             "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
+    name = f"bench-{stamp}" + (f"-{args.tag}" if args.tag else "")
+    out = RESULTS / f"{name}.json"
+    out.write_text(json.dumps({"api": args.api, "model": args.model, "quick": args.quick, "tag": args.tag, "results": results}, indent=2))
+    md = RESULTS / f"{name}.md"
+    lines = ["# ERNIE-5.5 Flash Preview benchmark", "",
+             f"API: `{args.api}`  model: `{args.model}`  date: {stamp}  quick: {args.quick}" + (f"  tag: {args.tag}" if args.tag else ""), "",
+             "| run | in | C | n | out tok/s | per-stream | TTFT p50 (ms) | TTFT p99 (ms) | TPOT p50 (ms) | step (ms) | ITL p99 (ms) | accept % | acc/step | wall (s) |",
+             "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
     for s in results:
         if "agg_tps" in s:
             lines.append(f"| {s['label']} | {s['prompt_tokens']:.0f} | {s['concurrency']} | {s['n']} | {s['agg_tps']:.1f} | {s['per_stream_tps']:.1f} | "
-                         f"{s['ttft_p50_ms']:.0f} | {s['ttft_p99_ms']:.0f} | {s['tpot_p50_ms']:.2f} | {s['itl_p99_ms']:.2f} | "
+                         f"{s['ttft_p50_ms']:.0f} | {s['ttft_p99_ms']:.0f} | {s['tpot_p50_ms']:.2f} | {s['step_ms']:.1f} | {s['itl_p99_ms']:.2f} | "
                          f"{s['accept_pct']:.1f} | {s['accepted_per_step']:.2f} | {s['wall_s']:.0f} |")
         elif "haystack_tokens" in s:
             lines.append(f"| {s['label']} | {s['prompt_tokens']} | 1 | 1 | | | {s['ttft_s'] * 1000:.0f} | | | | | | {s['e2e_s']:.0f} | found {s['found']}/{s['needles']} |")
@@ -350,9 +390,10 @@ def main() -> int:
     p.add_argument("--api", default="http://127.0.0.1:8898", help="base URL of the vLLM OpenAI API")
     p.add_argument("--model", default="baidu/ERNIE-5.5-Flash-Preview")
     p.add_argument("--quick", action="store_true", help="reduced matrix")
-    p.add_argument("sections", nargs="*", choices=["decode", "prefill", "chat", "needle"])
+    p.add_argument("--tag", default="", help="appended to the result file names, e.g. k5 for NUM_SPEC_TOKENS=5")
+    p.add_argument("sections", nargs="*", choices=["decode", "code", "prefill", "chat", "needle"])
     args = p.parse_args()
-    args.sections = args.sections or ["decode", "prefill", "chat", "needle"]
+    args.sections = args.sections or ["decode", "code", "prefill", "chat", "needle"]
     return asyncio.run(main_async(args))
 
 

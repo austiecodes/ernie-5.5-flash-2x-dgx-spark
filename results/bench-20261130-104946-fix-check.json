@@ -1,0 +1,77 @@
+{
+  "api": "http://127.0.0.1:8898",
+  "model": "baidu/ERNIE-5.5-Flash-Preview",
+  "quick": true,
+  "tag": "fix-check",
+  "results": [
+    {
+      "label": "chat-C4",
+      "concurrency": 4,
+      "n": 4,
+      "wall_s": 25.83503150008619,
+      "prompt_tokens": 2073,
+      "completion_tokens": 2048,
+      "agg_tps": 79.27220835760032,
+      "per_stream_tps": 20.555270647964015,
+      "ttft_p50_ms": 1063.85668751318,
+      "ttft_p99_ms": 1064.206258065533,
+      "visible_ttft_p50_ms": 1063.9318749890663,
+      "visible_ttft_p99_ms": 1064.2671468225308,
+      "answer_ttft_p50_ms": 13990.03431253368,
+      "reasoning_tokens": 291.5,
+      "tpot_p50_ms": 46.34893448340365,
+      "itl_p99_ms": 172.8255549725145,
+      "accept_pct": 27.993393889347647,
+      "accepted_per_step": 1.9595375722543353,
+      "step_ms": 90.82247855418404,
+      "steps": 692.0,
+      "ttft_s_list": [
+        0.34,
+        1.06,
+        1.06,
+        1.06
+      ],
+      "e2e_s_list": [
+        24.35,
+        24.64,
+        24.86,
+        25.83
+      ],
+      "samples": [
+        "The user has pasted a long excerpt from \"A Study in Scarlet\" (Chapter 2, \"The Science of Deduction\"). There's no explicit instruction. The earlier turn was odd \u2014 an instruction about thinking mode, an",
+        "The user has pasted a chunk of text from \"A Study in Scarlet\" by Arthur Conan Doyle \u2014 Chapter 1 ending and Chapter 2, \"The Science of Deduction.\" There's no explicit question. The message is just the "
+      ]
+    },
+    {
+      "label": "code-greedy-C1",
+      "concurrency": 1,
+      "n": 1,
+      "wall_s": 17.18731116701383,
+      "prompt_tokens": 24,
+      "completion_tokens": 1024,
+      "agg_tps": 59.578836389794205,
+      "per_stream_tps": 59.57999131673943,
+      "ttft_p50_ms": 203.55908398050815,
+      "ttft_p99_ms": 203.55908398050815,
+      "visible_ttft_p50_ms": 203.55908398050815,
+      "visible_ttft_p99_ms": 203.55908398050815,
+      "answer_ttft_p50_ms": 203.55908398050815,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 16.60158251808685,
+      "itl_p99_ms": 83.44405877869576,
+      "accept_pct": 51.93050193050193,
+      "accepted_per_step": 3.635135135135135,
+      "step_ms": 60.348995910342744,
+      "steps": 222.0,
+      "ttft_s_list": [
+        0.2
+      ],
+      "e2e_s_list": [
+        17.19
+      ],
+      "samples": [
+        " The cache should support `get(key)` and `put(key, value)` operations, and have a configurable capacity. When the cache exceeds its capacity, it should evict the least recently used item. Include test"
+      ]
+    }
+  ]
+}

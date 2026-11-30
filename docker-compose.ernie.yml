@@ -33,6 +33,16 @@ services:
         if [[ "$${ENABLE_DSPARK:-1}" == "1" ]]; then
           dspark_args=(--speculative-config "{\"method\":\"dspark\",\"num_speculative_tokens\":$$NUM_SPEC_TOKENS,\"draft_sample_method\":\"probabilistic\"}")
         fi
+        loader_args=()
+        if [[ -n "$${SAFETENSORS_PREFETCH_THREADS:-}" ]]; then
+          loader_args=(--safetensors-prefetch-num-threads "$$SAFETENSORS_PREFETCH_THREADS")
+        fi
+        profiler_args=()
+        if [[ -n "$${TORCH_PROFILER_DIR:-}" ]]; then
+          # Exposes POST /start_profile and /stop_profile; no cost until a session starts.
+          mkdir -p "$$TORCH_PROFILER_DIR"
+          profiler_args=(--profiler-config "{\"profiler\":\"torch\",\"torch_profiler_dir\":\"$$TORCH_PROFILER_DIR\"}")
+        fi
         exec vllm serve /opt/ernie/model \
           --served-model-name "$$SERVED_MODEL_NAME" \
           --trust-remote-code \
@@ -47,6 +57,7 @@ services:
           --max-num-batched-tokens "$$MAX_NUM_BATCHED_TOKENS" \
           --gpu-memory-utilization "$$GPU_MEMORY_UTILIZATION" \
           --load-format auto --safetensors-load-strategy lazy \
+          "$${loader_args[@]}" "$${profiler_args[@]}" \
           --enable-prefix-caching --enable-prompt-tokens-details \
           --reasoning-parser ernie5 --tool-call-parser ernie5 --enable-auto-tool-choice \
           --host "$$HOST" --port "$$PORT" \
@@ -54,8 +65,8 @@ services:
           $${HEADLESS:+--headless}
 
     network_mode: host
+    # Host IPC gives the container the host /dev/shm; shm_size has no effect here.
     ipc: host
-    shm_size: "64gb"
     restart: "no"
     stop_grace_period: 60s
     healthcheck:
@@ -137,8 +148,12 @@ services:
       TORCH_FR_DUMP_TEMP_FILE: /root/.cache/ernie55/flight-recorder/fr_trace_
       TORCH_NCCL_DEBUG_INFO_PIPE_FILE: /root/.cache/ernie55/flight-recorder/fr_dump_pipe_
 
-      # --- loader: drop shard page cache (unified memory), no network ---
-      MBX_LOAD_DROP_CACHE: "1"
+      # --- loader: the SM121 patch drops each shard from the page cache after the
+      #     safetensors iterator consumes it (weight_utils.py, MBX_LOAD_DROP_CACHE); set
+      #     0 to keep shards cached. Weights come from MODEL_DIR, never from the network. ---
+      MBX_LOAD_DROP_CACHE: ${MBX_LOAD_DROP_CACHE:-1}
+      SAFETENSORS_PREFETCH_THREADS: ${SAFETENSORS_PREFETCH_THREADS:-}
+      TORCH_PROFILER_DIR: ${TORCH_PROFILER_DIR:-}
       HF_HUB_OFFLINE: "1"
       TRANSFORMERS_OFFLINE: "1"
       VLLM_ENGINE_READY_TIMEOUT_S: "3600"

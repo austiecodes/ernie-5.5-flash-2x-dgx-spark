@@ -8,6 +8,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 load_env
 
 echo "== chat completion (thinking on)"
+# vLLM 0.32 names the field `reasoning`; `reasoning_content` is the pre-0.32 name.
 curl -fsS --max-time 600 "$(api_base)/v1/chat/completions" \
   -H 'Content-Type: application/json' \
   -d "$(python3 - "$SERVED_MODEL_NAME" <<'EOF'
@@ -24,7 +25,7 @@ import json, sys
 r = json.load(sys.stdin)
 m = r["choices"][0]["message"]
 print("content   :", (m.get("content") or "").strip()[:300])
-print("reasoning :", (m.get("reasoning_content") or "").strip()[:200], "...")
+print("reasoning :", (m.get("reasoning") or m.get("reasoning_content") or "<none>").strip()[:200], "...")
 u = r["usage"]
 print("usage     :", u)
 '

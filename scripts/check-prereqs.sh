@@ -142,7 +142,7 @@ else
   fi
 fi
 
-echo; echo "[8/8] Page cache (the loader drops it, but a full cache means a slower first load)"
+echo; echo "[8/8] Page cache (the loader drops each shard after it consumes it; other pages are reclaimed under pressure)"
 if cache_gb="$(awk '/^Cached:/ {printf "%.1f", $2/1048576}' /proc/meminfo 2>/dev/null)" && awk "BEGIN {exit !(${cache_gb} > 100.0)}"; then
   warn "head page cache holds ${cache_gb} GiB; the unified pool is shared with the GPU"
 else

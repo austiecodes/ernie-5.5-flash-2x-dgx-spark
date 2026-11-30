@@ -82,7 +82,6 @@ LABEL org.opencontainers.image.title="ernie55-dual-spark" \
       ai.ernie.arch="arm64-gb10-sm121" \
       ai.ernie.patches="source:Xdd-xund/ERNIE-5.5-Flash-2x-DGX-Spark@71a66d4"
 
-ENV VLLM_IMAGE_TAG=ernie55-dual-spark:v0.3.0-gb10 \
-    MBX_LOAD_DROP_CACHE=1
+ENV VLLM_IMAGE_TAG=ernie55-dual-spark:v0.3.0-gb10
 
 ENTRYPOINT ["vllm", "serve"]

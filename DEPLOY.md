@@ -27,6 +27,8 @@ scripts/stop-ernie.sh      both ranks down (--purge also clears the JIT cache)
 scripts/status-ernie.sh    rank states, API, NCCL transport lines
 scripts/logs-ernie.sh      tail head / worker / both
 scripts/smoke-ernie.sh     one chat completion and one timed greedy decode
+scripts/profile-ernie.sh    torch-profiler trace of one greedy request on both ranks
+scripts/sweep-spec-tokens.sh  restart per NUM_SPEC_TOKENS value and bench each (runs on the workstation)
 ```
 
 ## Procedure
@@ -57,7 +59,7 @@ All commands run on the head node (dgx0), from this directory.
    scripts/check-prereqs.sh
    ```
 
-5. Start (cold JIT cache: 10-15 min to `/v1/models`; warm: 1-2 min):
+5. Start (warm JIT cache: 12-14 min to `/v1/models`, 10 of them weight loading; cold JIT: ~20 min):
 
    ```bash
    scripts/start-ernie.sh
@@ -69,10 +71,13 @@ All commands run on the head node (dgx0), from this directory.
 
 `http://127.0.0.1:8898/v1` from the LAN (`http://10.0.0.1:8898/v1` on the fabric),
 model name `baidu/ERNIE-5.5-Flash-Preview`, no API key. Thinking is returned in
-`reasoning_content`; pass `"chat_template_kwargs": {"enable_thinking": false}` to turn
-it off, or `"reasoning_effort": "low|medium|high"` to set the effort. In streaming
-mode the ernie5 reasoning parser holds `reasoning_content` until `</think>` and then
-sends it in one burst; `content` streams normally after that.
+`reasoning` (`reasoning_content` is the pre-vLLM-0.32 name; 0.32 renamed the field
+in both the final message and the stream deltas). Pass
+`"chat_template_kwargs": {"enable_thinking": false}` to turn thinking off, or
+`"reasoning_effort": "low|medium|high"` to set the effort. In streaming mode the
+first `delta.reasoning` arrives with the first generated token (~0.2 s) and
+`delta.content` starts after `</ernie:think>`; a client that reads only
+`reasoning_content` sees nothing until the answer begins.
 
 The endpoint is registered as a custom provider in the magpie app (`~/.config/magpie/providers.json`)
 and reaches Pi through magpie's `magpie` provider in `~/.pi/agent/models.json`
@@ -96,45 +101,67 @@ medium and high.
 
 | Variable | Default | Notes |
 | --- | --- | --- |
-| `GPU_MEMORY_UTILIZATION` | `0.86` | ~77 GiB weights + ~17 GiB FP8 KV per node. Lower to 0.84 or 0.82 on OOM during CUDA-graph capture. |
+| `GPU_MEMORY_UTILIZATION` | `0.8776` | vLLM 0.32 profiles CUDA-graph memory before sizing the KV cache, so 0.86 now behaves like 0.8424 on older releases; 0.8776 restores the effective 0.86 (~80.5 GiB weights + ~17 GiB FP8 KV per node). Lower to 0.86 or 0.85 on OOM during CUDA-graph capture. |
 | `MAX_MODEL_LEN` | `131072` | tedngai reached 400000 at 0.85 with `MAX_NUM_SEQS=3`. |
-| `MAX_NUM_SEQS` / `MAX_NUM_BATCHED_TOKENS` | `8` / `8192` | |
-| `NUM_SPEC_TOKENS` | `7` | DSpark draft block. tedngai measured 5 as best for sampled chat; Xdd used 7 for greedy. |
+| `MAX_NUM_SEQS` / `MAX_NUM_BATCHED_TOKENS` | `8` / `8192` | Peak activation memory scales with the batched-token budget; 16384 roughly doubles the 5.4 GiB profiling peak. |
+| `NUM_SPEC_TOKENS` | `7` | DSpark draft block. One verify step costs 60-95 ms and does not shrink when fewer drafts are accepted; k=7 accepts 91% (7.4 tokens/step) on greedy code but only 1.5-2.0 tokens/step on prose and chat. tedngai measured 5 as best for sampled chat. Sweep with `scripts/sweep-spec-tokens.sh`. |
 | `ENABLE_DSPARK` / `ENABLE_FLASHINDEXER` | `1` / `1` | Set to `0` to disable. |
+| `MBX_LOAD_DROP_CACHE` | `1` | The SM121 patch drops each shard from the page cache after the safetensors iterator consumes it. `0` keeps shards cached (the kernel reclaims them under pressure). |
+| `SAFETENSORS_PREFETCH_THREADS` | empty | `--safetensors-prefetch-num-threads`; empty = vLLM default (1). Loader experiment for the slow head, see below. |
+| `TORCH_PROFILER_DIR` | `/root/.cache/ernie55/profile` | Enables `POST /start_profile` and `/stop_profile` (`scripts/profile-ernie.sh`); no cost until a session starts. Must sit inside `CACHE_DIR`; empty disables the endpoints. |
 | `NCCL_DEBUG` | `WARN` | Set to `INFO` once and confirm `via NET/IB` in `scripts/logs-ernie.sh`. |
 | `READY_TIMEOUT_S` | `1800` | Launcher wait for `/v1/models`. |
 
-Tuning candidates from tedngai, not enabled by default: `--cudagraph-capture-sizes`
-covering multiples of `NUM_SPEC_TOKENS + 1` up to `MAX_NUM_SEQS * (NUM_SPEC_TOKENS + 1)`,
-and `NCCL_IB_HCA` on both controllers (already the default here).
+Tuning candidates from tedngai, not enabled by default: `NCCL_IB_HCA` on both
+controllers (already the default here). The default CUDA-graph capture sizes
+(`[1, 2, 4, 8, 16, 24, ... 128]` in the startup log) already cover every decode
+batch of the k=7 speculator (multiples of 8 up to `MAX_NUM_SEQS * 8`), so
+`--cudagraph-capture-sizes` buys nothing here. `compilation_config.mode` is `NONE`:
+the plugin model does not opt into torch.compile, so the engine runs eager kernels
+under CUDA graphs.
 
 ## Measured on dgx0 + dgx1 (2026-11-29, Xdd v0.3.0 patch set, vLLM 0.32.0)
 
 | Metric | Value |
 | --- | --- |
-| Cold start to `/v1/models` (empty JIT cache) | ~20 min (load 80.5 GiB/node 4-11 min, TileLang + FlashInfer SM120 JIT ~10 min) |
-| Warm start to `/v1/models` (JIT cache present) | 13-14 min (head loads 128 shards in ~9 min; worker in ~4 min, see note) |
-| Weights per node | 80.51 GiB |
-| KV cache per node at `0.86` | 11.69 GiB = 268,379 tokens (2.05x at 131K context) |
+| Cold start to `/v1/models` (empty JIT cache) | ~20 min (TileLang + FlashInfer SM120 JIT ~10 min) |
+| Warm start to `/v1/models` (JIT cache present) | 12.4 min: head loads 128 shards in 582 s, worker in 185 s; CUDA graphs 28 s; profile, KV cache and warmup 68 s |
+| Weights per node | 80.51 GiB (main model, then the DSpark draft in a second pass) |
+| KV cache per node at `0.86` | 15.02 GiB = 341,418 tokens (2.60x at 131K context); vLLM reports 0.86 as effectively 0.8424 |
 | NCCL transport | `Using network IB`, `via NET/IB/0` and `NET/IB/1`, 4 channels, 2 HCAs |
-| Greedy decode, 1024 tokens, C=1 | 78.8 tok/s |
-| Greedy decode, C=2 / C=4 / C=8 | 135.5 / 207.5 / 289.7 tok/s aggregate (67.7 / 51.9 / 36.2 per stream) |
-| DSpark acceptance (greedy) | 91% (13594 / 14945) |
-| Chat smoke test | correct, `reasoning_content` populated |
+| Greedy decode, 1024 tokens, code prompt, C=1 | 78.8 tok/s, DSpark acceptance 91% (7.4 tokens/step, ~93 ms/step) |
+| Greedy decode, code prompt, C=2 / C=4 / C=8 | 135.5 / 207.5 / 289.7 tok/s aggregate (67.7 / 51.9 / 36.2 per stream) |
+| Greedy decode, 2048 in / 1024 out, corpus text, C=1 | 34.2 tok/s, acceptance 22% (2.55 tokens/step, ~75 ms/step) |
+| Greedy decode, corpus text, C=2 / C=4 / C=8 | 60.3 / 75.2 / 100.4 tok/s aggregate (32.4 / 22.0 / 14.6 per stream) |
+| Prefill, corpus text, C=1 | ~1,800-2,000 tok/s from 1K to 128K; 130K prompt TTFT 72 s |
+| Chat, thinking on, 2048 in / 512 out, C=4 / C=8 | 68.0 / 100.3 tok/s aggregate; first `reasoning` delta ~0.3 s, first `content` after ~360 thinking tokens |
+| Needle, 3 pass phrases at 32K / 64K | 3/3 found; TTFT 16.6 s / 34.5 s |
+| Chat smoke test | correct, `reasoning` populated |
 
-Xdd's reference on the same patch set: 66.75 tok/s C=1 greedy, 17.14 GiB KV. The KV
-cache here is smaller; raise `GPU_MEMORY_UTILIZATION` toward 0.88 with care (the head
-had 6.5 GiB free at 0.86 in Xdd's runs; watch for OOM during CUDA-graph capture).
+The bench numbers come from `results/bench-20261129-214538.md` (full matrix, before
+the `code` section existed). Single-stream speed is `accepted tokens per step /
+step time`; at a fixed k=7 the step time stays within 60-95 ms while acceptance
+ranges from 1.96 to 7.4 tokens per step, so spec decoding only pays when the
+draft accepts well. Hyperflare's runtime decodes one token per 22 ms step
+without a draft (44.7 tok/s); vLLM here needs 75-95 ms per step. Closing that gap
+is the main performance lever; `scripts/profile-ernie.sh` shows where a step
+spends its time (DSpark draft loop, FlashIndexer, MoE kernels, or RoCE all-reduce).
+Xdd's reference on the same patch set: 66.75 tok/s C=1 greedy, 17.14 GiB KV.
 
-**Known follow-up: the head loads 3x slower than the worker.** Rank 0 on dgx0 reads the
-128 shards at ~250 MB/s (5 s/shard, single thread at 100% CPU, 92% idle overall);
-rank 1 on dgx1 reads at ~720 MB/s (1.8 s/shard). Same files, same fragmentation
-(2-3 extents per shard), no CPU throttling, no desktop contention. `UVM GPU1 BH`
-runs at ~14% on the head. The page-cache-drop patch in `weight_utils.py` does not
-apply here because `fastsafetensors` is the active loader (`--load-format auto`);
-the worker's page cache grew to 37 GiB during loading. Candidates: fastsafetensors
-thread pool or io_uring behaviour inside the two containers, UVM fault handling on
-rank 0. Fixing this would cut warm starts to ~7 min.
+**Known follow-up: the head loads 3.2x slower than the worker** (582 s vs 185 s for
+the same 128 shards, same files, same fragmentation, no CPU throttling, no desktop
+contention). Rank 0 reads at ~250 MB/s in one thread at 100% CPU with `UVM GPU1 BH`
+at ~14%; rank 1 averages ~720 MB/s. Disk is not the limit: a cold single-thread
+`cat` of a 1.2 GiB shard runs at 2.3 GB/s on dgx0, so the loader is CPU-bound. The
+active loader is vLLM's own `safetensors_weights_iterator` (`--load-format auto`
+resolves to `hf`, `safe_open` + `get_tensor`), not fastsafetensors, and the SM121
+patch's `_mbx_fadvise_dontneed` runs after every shard (`MBX_LOAD_DROP_CACHE`,
+default 1). Experiments, one restart each: `MBX_LOAD_DROP_CACHE=0 scripts/start-ernie.sh`
+(keeps shards cached for the prefetch thread), `SAFETENSORS_PREFETCH_THREADS=8`,
+and a role swap (run the launcher from dgx1 with the addresses exchanged) to see
+whether the slowness follows the node or the rank. During a load, `pidstat -t -p
+$(pgrep -f VLLM::Worker_TP0) 5` on both nodes shows which thread is hot and on
+which core type (Cortex-X925 = cpus 5-9 and 15-19, Cortex-A725 = 0-4 and 10-14).
 
 ## Troubleshooting
 
@@ -144,7 +171,9 @@ rank 0. Fixing this would cut warm starts to ~7 min.
   started without `HEADLESS=1`. Use the launcher.
 - NCCL shows `via NET/Socket`: `/dev/infiniband` is not in the container or the HCA
   names differ. `rdma link` on each node shows the real names.
-- OOM during load: the loader drops the page cache after each shard (`MBX_LOAD_DROP_CACHE=1`).
-  If it still happens, lower `GPU_MEMORY_UTILIZATION` and stop other GPU workloads.
+- OOM during load or during CUDA-graph capture: lower `GPU_MEMORY_UTILIZATION`
+  (0.86, then 0.85) and stop other GPU workloads. The loader already drops each
+  shard from the page cache after it is consumed (`MBX_LOAD_DROP_CACHE=1`), so the
+  page cache is not what grows during a load.
 - Rebuilds are required after any change to `vllm`, `b12x` or the plugin version:
   the patch script asserts each anchor matches exactly once and aborts otherwise.
