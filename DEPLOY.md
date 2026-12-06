@@ -107,6 +107,7 @@ medium and high.
 | `MAX_NUM_SEQS` / `MAX_NUM_BATCHED_TOKENS` | `8` / `8192` | Peak activation memory scales with the batched-token budget; 16384 roughly doubles the 5.4 GiB profiling peak. |
 | `NUM_SPEC_TOKENS` | `5` | DSpark draft block (the draft was trained with block size 7). One verify step costs about `54 + 3.1 k` ms at C=1 whatever the acceptance is (k=3: 62, k=5: 70, k=7: 75 ms). The per-position acceptance does not depend on k (measured 2026-12-01, `results/bench-*-k3b/k5/k7b.md`): greedy code keeps ~0.30 at position 7, prose and thinking fall to ~0.02 after position 4. So code wants k=7 (+4% over k=5), prose and chat want k=3 (+4-10% over k=5), and k=5 is the single compromise (also tedngai's finding). Change it per deployment; there is no per-request k on GB10 (see HANDOFF.md). |
 | `ENABLE_DSPARK` / `ENABLE_FLASHINDEXER` | `1` / `1` | Set to `0` to disable. |
+| `LINEAR_BACKEND` | empty | `--linear-backend` for the FP8 dense projections. Empty = vLLM auto, which picks DeepGEMM on GB10. `b12x` (native SM120 block-FP8 GEMM) measured equal to DeepGEMM at k=5: dense family 26.2 vs 25.1 ms/step, code C=1 step 69.8 vs 70-73 ms (`results/bench-20261207-033200-k5-b12x.md`). Both are latency-bound at M<=8 on the small-N projections. Patch 10 makes vLLM fall back to the automatic order per layer (the N=1600 fused q/kv projection is not 128-aligned) and keeps the grouped-BMM `wo_a` on DeepGEMM. |
 | `MBX_LOAD_DROP_CACHE` | `1` | The SM121 patch drops each shard from the page cache after the safetensors iterator consumes it. `0` keeps shards cached (the kernel reclaims them under pressure). |
 | `SAFETENSORS_PREFETCH_THREADS` | empty | `--safetensors-prefetch-num-threads`; empty = vLLM default (1). Loader experiment for the slow head, see below. |
 | `TORCH_PROFILER_DIR` | `/root/.cache/ernie55/profile` | Enables `POST /start_profile` and `/stop_profile` (`scripts/profile-ernie.sh`); no cost until a session starts. Must sit inside `CACHE_DIR`; empty disables the endpoints. |
@@ -170,16 +171,23 @@ wall, 79 ms of GPU time because of concurrent streams):
 | per-token FP8 quant, sparse MLA, mHC mixers, `situ_and_mul`, Markov head, elementwise, embedding | | | ~11 ms | 14% | many 2-25 us kernels |
 
 Step time is a function of k alone (`54 + 3.1 k` ms at C=1); acceptance is a
-property of the text. The two GEMM families that looked ceiling-bound in the
-first budget are not uniformly so: the MoE kernel and the large projections
-are, but the N=2048 dense GEMMs (11 ms/step at 155 GB/s) and the two `lm_head`
-reads (6.6 ms) are the remaining fixed costs. Levers, in order: deep_gemm
-config or a split-K GEMV for M<=8, N<=2048 (up to ~11 ms/step), an FP8
-`lm_head` (~3 ms/step, quality check needed), torch.compile fusions for the
-long tail (`compilation_config.mode` is `NONE` today), and per-request k,
-which vLLM 0.32 has (`enable_adaptive_verification`, dspark only) but which
-gates on capability family 100/90 in the FlashIndexer and the SM120 sparse
-MLA builder, so it is a kernel port on GB10.
+property of the text. Only kernels on the per-layer critical path can shorten
+the step; the rest overlaps longer kernels on aux streams. Per HCA layer the
+path is the q-projection pair (91 us: fused q/kv alongside `wq_b`), `wo_a`
+einsum (92), `wo_b` (79), router gate (120; the parallel `fc1_latent_proj`
+takes 40), MoE expert kernel (530). A split-K Triton GEMV that cut the fused
+q/kv projection from 91 to 35 us and the attention gate from 74 to 24 us left
+the step unchanged (2026-12-07, `results/bench-20261207-051*-k5-splitk.md`):
+both are hidden by overlap and the extra memory parallelism slowed the
+concurrent DeepGEMM calls. `b12x` (`LINEAR_BACKEND=b12x`) and Triton
+(`LINEAR_BACKEND=triton`) dense backends are equal to and 5-7% slower than
+DeepGEMM. Levers on the critical path, in order: a Triton bf16 router GEMV
+(~2.5 ms/step), an FP8 `lm_head` (~2.5-3.3 ms, quality check needed), a
+kernel that beats DeepGEMM at 16.8 MB for `wo_a`/`wo_b` (~1.7 ms),
+torch.compile fusions for the long tail (`compilation_config.mode` is `NONE`
+today), and per-request k, which vLLM 0.32 has (`enable_adaptive_verification`,
+dspark only) but which gates on capability family 100/90 in the FlashIndexer
+and the SM120 sparse-MLA builder, so it is a kernel port on GB10.
 
 **Known follow-up: the head loads 3.5x slower than the worker** (581 s vs 167 s
 for the same 128 shards). Both ranks run the same loader path (`--load-format

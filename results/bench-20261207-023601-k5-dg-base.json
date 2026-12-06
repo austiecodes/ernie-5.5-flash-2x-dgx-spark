@@ -1,0 +1,132 @@
+{
+  "api": "http://127.0.0.1:8898",
+  "model": "baidu/ERNIE-5.5-Flash-Preview",
+  "quick": true,
+  "tag": "k5-dg-base",
+  "results": [
+    {
+      "pos_rate": [
+        0.791,
+        0.611,
+        0.462,
+        0.379,
+        0.333
+      ],
+      "label": "decode-greedy-C1",
+      "concurrency": 1,
+      "n": 2,
+      "wall_s": 43.02744258311577,
+      "prompt_tokens": 2049,
+      "completion_tokens": 2048,
+      "agg_tps": 47.59753025162708,
+      "per_stream_tps": 48.28233915660189,
+      "ttft_p50_ms": 1443.7910205451772,
+      "ttft_p99_ms": 1619.7193342191167,
+      "visible_ttft_p50_ms": 1443.7910205451772,
+      "visible_ttft_p99_ms": 1619.7193342191167,
+      "answer_ttft_p50_ms": 1443.7910205451772,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 19.618559200844693,
+      "itl_p99_ms": 90.86278796195981,
+      "accept_pct": 51.518324607329845,
+      "accepted_per_step": 2.575916230366492,
+      "step_ms": 70.15432426270641,
+      "steps": 573.0,
+      "ttft_s_list": [
+        1.26,
+        1.62
+      ],
+      "e2e_s_list": [
+        18.95,
+        24.08
+      ],
+      "samples": [
+        ".\n What have you to confess now? It's just as well for two fellows to\n know the worst of one another before they begin to live together.\"\n\n \"I am afraid of the laudanum,\" I said, \"and I am subject to ",
+        ". Anatomy.--Accurate, but unsystematic.\n 9. Sensational Literature.--Immense. He appears to know every detail\n of every horror perpetrated in the century.\n 10. Plays the violin well.\n 11. Is an expert"
+      ]
+    },
+    {
+      "pos_rate": [
+        0.734,
+        0.485,
+        0.31,
+        0.212,
+        0.153
+      ],
+      "label": "decode-greedy-C4",
+      "concurrency": 4,
+      "n": 4,
+      "wall_s": 49.13168154191226,
+      "prompt_tokens": 2049,
+      "completion_tokens": 4096,
+      "agg_tps": 83.36779592015118,
+      "per_stream_tps": 24.73490732902093,
+      "ttft_p50_ms": 1805.8463125489652,
+      "ttft_p99_ms": 3425.293224321212,
+      "visible_ttft_p50_ms": 1805.8463125489652,
+      "visible_ttft_p99_ms": 3425.293224321212,
+      "answer_ttft_p50_ms": 1805.8463125489652,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 40.0765857976549,
+      "itl_p99_ms": 136.55630941037086,
+      "accept_pct": 37.870239774330045,
+      "accepted_per_step": 1.8935119887165022,
+      "step_ms": 115.96208147233996,
+      "steps": 1418.0,
+      "ttft_s_list": [
+        0.32,
+        1.25,
+        2.36,
+        3.46
+      ],
+      "e2e_s_list": [
+        35.25,
+        40.77,
+        42.79,
+        49.13
+      ],
+      "samples": [
+        ".\n What have you to confess now? It's just as well for two fellows to\n know the worst of one another before they begin to live together.\"\n\n I laughed at this cross-examination. \"I keep a bull pup,\" sa",
+        ". Anatomy.--Accurate, but unsystematic.\n 9. Sensational Literature.--Immense. He appears to know every detail\n of every horror perpetrated in the century.\n 10. Plays the violin well.\n 11. Is an expert"
+      ]
+    },
+    {
+      "pos_rate": [
+        0.931,
+        0.849,
+        0.729,
+        0.628,
+        0.569
+      ],
+      "label": "code-greedy-C1",
+      "concurrency": 1,
+      "n": 1,
+      "wall_s": 16.120865792036057,
+      "prompt_tokens": 24,
+      "completion_tokens": 1024,
+      "agg_tps": 63.52016158498577,
+      "per_stream_tps": 63.52140114356016,
+      "ttft_p50_ms": 190.0762089062482,
+      "ttft_p99_ms": 190.0762089062482,
+      "visible_ttft_p50_ms": 190.0762089062482,
+      "visible_ttft_p99_ms": 190.0762089062482,
+      "answer_ttft_p50_ms": 190.0762089062482,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 15.57231182801489,
+      "itl_p99_ms": 90.63175037968904,
+      "accept_pct": 74.12844036697248,
+      "accepted_per_step": 3.706422018348624,
+      "step_ms": 73.28987126395998,
+      "steps": 218.0,
+      "ttft_s_list": [
+        0.19
+      ],
+      "e2e_s_list": [
+        16.12
+      ],
+      "samples": [
+        " The cache should support `get(key)` and `put(key, value)` operations, and have a configurable capacity. When the cache reaches its capacity, it should invalidate the least recently used item before i"
+      ]
+    }
+  ]
+}

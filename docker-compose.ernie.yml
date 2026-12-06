@@ -33,6 +33,10 @@ services:
         if [[ "$${ENABLE_DSPARK:-1}" == "1" ]]; then
           dspark_args=(--speculative-config "{\"method\":\"dspark\",\"num_speculative_tokens\":$$NUM_SPEC_TOKENS,\"draft_sample_method\":\"probabilistic\"}")
         fi
+        linear_args=()
+        if [[ -n "$${LINEAR_BACKEND:-}" ]]; then
+          linear_args=(--linear-backend "$${LINEAR_BACKEND}")
+        fi
         loader_args=()
         if [[ -n "$${SAFETENSORS_PREFETCH_THREADS:-}" ]]; then
           loader_args=(--safetensors-prefetch-num-threads "$$SAFETENSORS_PREFETCH_THREADS")
@@ -50,7 +54,7 @@ services:
           --nnodes "$$NNODES" --node-rank "$$NODE_RANK" \
           --master-addr "$$MASTER_ADDR" --master-port "$$MASTER_PORT" \
           --distributed-executor-backend mp \
-          --moe-backend "$$MOE_BACKEND" \
+          --moe-backend "$$MOE_BACKEND" "$${linear_args[@]}" \
           --kv-cache-dtype "$$KV_CACHE_DTYPE" \
           --max-model-len "$$MAX_MODEL_LEN" \
           --max-num-seqs "$$MAX_NUM_SEQS" \
@@ -104,6 +108,7 @@ services:
       HOST: ${HOST:-0.0.0.0}
       PORT: ${PORT:-8898}
       MOE_BACKEND: ${MOE_BACKEND:-b12x}
+      LINEAR_BACKEND: ${LINEAR_BACKEND:-}
       KV_CACHE_DTYPE: ${KV_CACHE_DTYPE:-fp8}
       MAX_MODEL_LEN: ${MAX_MODEL_LEN:-131072}
       MAX_NUM_SEQS: ${MAX_NUM_SEQS:-8}

@@ -2,7 +2,7 @@
 
 Date: 2026-12-01. Repo state: see `git log` on `main`; the deployment subset
 (compose, env, scripts, patches) is on dgx0 in `~/ernie-5.5-flash-2x-dgx-spark/`.
-Service runs image `ernie55-dual-spark:v0.3.0-gb10` with `NUM_SPEC_TOKENS=5`
+Service runs image `ernie55-dual-spark:v0.3.2-gb10` (v0.3.0 plus patch 10, inactive by default) with `NUM_SPEC_TOKENS=5`
 on `http://127.0.0.1:8898/v1`, model `baidu/ERNIE-5.5-Flash-Preview`,
 thinking in the `reasoning` field.
 
@@ -16,7 +16,7 @@ Phase 2 (in progress): decode performance for single-stream code and chat.
 - dgx0 (head, rank 0, `10.0.0.1`, also the desktop node) + dgx1 (worker, rank 1,
   `10.0.0.2`), GB10 / SM121, 121 GiB unified memory each, ConnectX-7 RoCEv2.
 - vLLM 0.32.0 + Baidu `vLLM-ERNIE` plugin (`ba322a5`) + Xdd-xund v0.3.0 SM121
-  patch set, nine patches (`patches/patch_gb10_ernie55.py`).
+  patch set plus one `--linear-backend` fix, ten patches (`patches/patch_gb10_ernie55.py`).
 - DSpark speculative decoding (3-layer block draft, trained block size 7),
   k=5, FlashIndexer on, TP=2 over NCCL (RING_LL).
 - Model: 43 layers (36 HCA + 6 DSA sparse-attention, layer 0 dense), 512
@@ -76,16 +76,43 @@ Phase 2 (in progress): decode performance for single-stream code and chat.
    on capability family 100 or 90 and the SM120 sparse-MLA metadata builder
    reports no varlen cudagraph bound, so the manager raises at startup. A
    kernel/builder port, not a flag.
-5. Tooling: SSH key for `user@head-node` installed (the sweep script
+5. **Dense GEMM backends A/B'd, no gain.** vLLM 0.32 has a native SM120
+   block-FP8 GEMM (`B12xFp8BlockScaledMMKernel`, exact 128x128 scales) four
+   places below DeepGEMM in the `auto` order. Patch 10 (`--linear-backend`
+   falls back to the automatic order per layer; grouped-BMM `wo_a` stays on
+   DeepGEMM whose `fp8_einsum` layout it needs) made `LINEAR_BACKEND=b12x`
+   startable on image `v0.3.2-gb10`. Result at k=5: dense family 26.2 ms/step
+   (b12x 23.0 + DeepGEMM 3.2) vs 25.1 with DeepGEMM alone; code C=1 step
+   69.8 vs 70-73 ms. Both libraries run the small-N projections at 60-110 us
+   for 4-8 MB, latency-bound (too few CTAs, long K loop), so the 11 ms/step
+   of headroom needs a split-K GEMV written for M<=8, not a backend swap.
+   **Written and measured, no end-to-end gain, removed.** A split-K Triton
+   GEMV for M<=16 (exact to fp32 rounding against an fp64 block-promotion
+   reference; DRAM-streaming 34.7 us for the 6.5 MB fused q/kv projection vs
+   91 on DeepGEMM, 24.4 us for the 4.2 MB attention gate vs 74) ran on image
+   `v0.3.3-gb10` and left the step at 66 ms: those projections overlap longer
+   kernels (`wq_b`, attention) on aux streams, so they are not on the
+   critical path, and the kernel's extra memory-level parallelism slowed the
+   concurrent DeepGEMM calls (59 -> 91 us, 40 -> 60 us). Two facts for the
+   next kernel attempt: (a) the per-HCA-layer critical path is the q-proj
+   pair (91 us) -> `wo_a` einsum (92) -> `wo_b` (79) -> router gate (120; the
+   parallel `fc1_latent_proj` is only 40) -> MoE expert kernel (530); (b) the
+   SM120 DeepGEMM dispatch accepts only packed UE8M0 scales and requantizes
+   weights in place with per-row power-of-two scales, so nothing can share
+   its weight tensor without reading that layout. Generic Triton block-FP8
+   (`LINEAR_BACKEND=triton`) is 5-7% slower than DeepGEMM.
+   `results/bench-20261207-051*-k5-splitk.md`, `-k5-triton.md`, `-k5-b12x.md`.
+6. Tooling: SSH key for `user@head-node` installed (the sweep script
    works as designed); `IMAGE` added to `FORWARDED_VARS` so an image override
    reaches the worker; `.env.ernie.example` carries the new defaults and the
    k rationale.
 
-## Verified numbers (2026-12-01, image v0.3.0, k=5, full matrix)
+## Verified numbers (2026-12-01, image v0.3.0 = v0.3.2 at runtime, k=5, full matrix)
 
 | Metric | Value |
 | --- | --- |
 | Warm start to `/v1/models` | 13.0-13.5 min (unchanged) |
+| KV cache per node on the 12-07 engines | 439,698 tokens (19.92 GiB); 391,552 on 11-30/12-01. vLLM reports 47.8 KB per token now against 52.7 before; cause not investigated, needle tests pass |
 | Greedy code prompt, C=1 | 65.0 tok/s, 4.7 tokens/step, 72 ms/step (quick runs 58-65) |
 | Greedy code prompt, C=4 | 132 tok/s aggregate |
 | Greedy corpus text, C=1 / C=2 / C=4 / C=8 | 39.2 / 53.0 / 82.2 / 119.7 tok/s aggregate; 2.8 tokens/step, 71 ms/step at C=1 |
@@ -94,7 +121,10 @@ Phase 2 (in progress): decode performance for single-stream code and chat.
 | Needle, 3 pass phrases, 32K / 64K / 130K | 3/3 at every depth (first recorded 130K pass) |
 | Step time at C=1, k=3 / 5 / 7 | 62 / 70 / 75 ms |
 
-Raw table: `results/bench-20261201-020701-k5-v030-full.md`. Earlier matrices: k=7
+Raw table: `results/bench-20261201-020701-k5-v030-full.md`; the 2026-12-07
+backend A/B on the same engine is `results/bench-20261207-023601-k5-dg-base.md`
+(DeepGEMM, 70.6 / 115.8 / 73.3 ms) against `-k5-b12x`, `-k5-triton`, `-k5-splitk`.
+Earlier matrices: k=7
 on v0.3.0 in `results/bench-20261129-214538.md`; the k sweep quick runs are
 tagged `k7b`, `k5`, `k3b` (v0.3.0) and `k5-gatebf16` (the reverted v0.3.1 image);
 the v0.3.1 prefill crash is in `results/bench-20261201-011058-k5-v031-prefill.md`
@@ -132,18 +162,22 @@ Unchanged; see DEPLOY.md ("Known follow-up"). Every restart costs ~13.3 min
 
 ## Next (phase 2, ordered by expected gain per restart)
 
-1. **Dense small-N GEMMs** (11 ms/step, 17%): the deep_gemm `sm120_fp8_fp4`
-   templates for N=2048, M<=8 run at 39 us for 4-8 MB. Check deep_gemm's
-   config selection for SM120 at tiny M (BLOCK_N, stages, split-K), or route
-   those layers to a bandwidth-bound GEMV. Measure with `scripts/step_budget.py`.
-2. **Router gate GEMV** (~2.5 ms/step exposed, 3%): a Triton bf16 x bf16 ->
-   fp32 GEMV (M<=16, N=1024, K=4096, ~8.4 MB, target ~35 us instead of 120)
-   replacing the fp32 `F.linear` fallback of `GateLinear` on family 120. Do
-   not use cuBLAS `out_dtype` for it (segfault under piecewise graphs, see
-   above). Any kernel change needs the piecewise-graph check: a 3-token
-   prompt, a 9-token prompt, the smoke prompt, and a 16K prompt.
-3. **FP8 `lm_head`** (~3 ms/step, 5%): quantize at load (per-channel e4m3),
-   A/B greedy outputs and the needle tests; revert on quality loss.
+Only kernels on the per-layer critical path matter (see item 5); everything
+that overlaps a longer kernel is free. On that path, per HCA layer: q-proj
+pair 91 us, `wo_a` einsum 92, `wo_b` 79, router gate 120, MoE 530.
+
+1. **Router gate GEMV** (~2.5 ms/step, 4%): a Triton bf16 x bf16 -> fp32
+   GEMV (M<=16, N=1024, K=4096, 8.4 MB, target ~40 us instead of the 120 us
+   fp32 `F.linear` Gemv) for `GateLinear` on family 120. The cuBLAS
+   `out_dtype` route segfaults under the piecewise graphs (see item 2), a
+   Triton kernel is a plain kernel. Gate and `fc1_latent_proj` run in
+   parallel, so the MoE block's wall drops from 120 to ~60 us. Check with a
+   3-token, a 9-token and a 16K prompt after any kernel change.
+2. **FP8 `lm_head`** (~2.5-3.3 ms/step, 4-5%): quantize at load (per-channel
+   e4m3), A/B greedy outputs and the needle tests; revert on quality loss.
+3. **`wo_a` einsum and `wo_b`** (16.8 MB each at 67-78% of the ceiling, ~1.7
+   ms/step headroom): need a kernel that beats DeepGEMM at 16.8 MB; the
+   split-K GEMV did not (78 vs 79 us), b12x and Triton did not either.
 4. **torch.compile** for the ~12 ms long tail: `compilation_config.mode` is
    `NONE` because the plugin model does not opt in; `fuse_allreduce_rms` and
    `fuse_norm_quant` need `support_torch_compile` on the plugin model and a
@@ -156,9 +190,9 @@ Unchanged; see DEPLOY.md ("Known follow-up"). Every restart costs ~13.3 min
 
 ## Risks
 
-- `ernie55-dual-spark:v0.3.1-gb10` on both nodes is the broken gate-bf16
-  image; the env files point at `v0.3.0-gb10`. Delete it before the next
-  rebuild reuses the tag.
+- The gate-bf16 image `v0.3.1-gb10` (piecewise-graph segfault) and the
+  split-K image `v0.3.3-gb10` (no gain) are deleted; env files point at
+  `v0.3.2-gb10`.
 - A kernel change can pass every decode test and still die on the piecewise
   CUDA graphs that only small batches replay (prompts under ~96 tokens, prefill
   tail chunks); the quick bench never sends one. The engine log's

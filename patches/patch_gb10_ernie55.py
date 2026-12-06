@@ -18,6 +18,9 @@ Applies 9 surgical, mathematically lossless SM121 adaptations & optimizations:
      eliminating 3x `torch.cat` copies per prefill chunk while preserving `launch_pdl=True` overlap).
   9. Full-vocab (`201,216`, zero candidate truncation) Fused FP8 `DSparkMarkovHead` + in-register `Multimax`
      Triton kernel (`_fused_fp8_markov_multimax_kernel`, saving `2.1-5.6 ms/step` and expanding KV Cache to `17.14 GiB`).
+ 10. `--linear-backend` fixes for vLLM 0.32: fall back to the automatic kernel order per layer (it raises when the
+     forced backend has no kernel for one shape, e.g. `b12x` with the N=1600 fused q/kv projection), and keep grouped-BMM
+     linears (`is_bmm`, the plugin's `wo_a`) on DeepGemm, whose `fp8_einsum` weight layout they need.
 """
 from __future__ import annotations
 
@@ -1181,6 +1184,105 @@ def patch_dspark_topk_markov_and_multimax(vllm_root: Path, ernie_root: Path) -> 
         print("[OK] patches.py patched with _skip_postprocess guard for fused FP8 Markov + Multimax")
 
 
+def patch_linear_backend_per_layer_fallback(vllm_root: Path) -> None:
+    # `--linear-backend X` filters the scaled-mm candidates to X's kernels and raises when
+    # none can implement a layer (e.g. b12x needs N and K to be multiples of 128; ERNIE's
+    # fused q/kv projection has N=1600), although the help text promises automatic
+    # selection for such layers. Keep X's kernels first, then append the automatic order.
+    # Grouped-BMM linears (the plugin's `wo_a`, `is_bmm`) never call the kernel's apply:
+    # they run through deep_gemm's fp8_einsum and need deep_gemm's 3D weight layout, which
+    # only the DeepGemm kernel prepares, so they stay on DeepGemm whatever X is.
+    lin_path = vllm_root / "model_executor/kernels/linear/__init__.py"
+    ls = lin_path.read_text(encoding="utf-8")
+    fp8_path = vllm_root / "model_executor/layers/quantization/fp8.py"
+    fs = fp8_path.read_text(encoding="utf-8")
+    done_lin = "all_kernels = possible_kernels.get(current_platform._enum, [])" in ls
+    done_fp8 = "Grouped-BMM linears stay on DeepGemm" in fs
+    if done_lin and done_fp8:
+        print("[skip] --linear-backend per-layer fallback already patched")
+        return
+    if not done_lin:
+        old = """    platform_kernels = possible_kernels.get(current_platform._enum, [])
+
+    # Apply --linear-backend filtering when set.
+    platform_kernels = _resolve_backend_kernels(
+        platform_kernels,
+        "scaled-mm",
+        quantization=quantization,
+        compute_capability=compute_capability,
+    )
+
+    for kernel in platform_kernels:
+"""
+        new = """    all_kernels = possible_kernels.get(current_platform._enum, [])
+
+    # Apply --linear-backend filtering when set.
+    platform_kernels = _resolve_backend_kernels(
+        all_kernels,
+        "scaled-mm",
+        quantization=quantization,
+        compute_capability=compute_capability,
+    )
+    # A backend without a kernel for this layer shape uses the automatic order.
+    if len(platform_kernels) != len(all_kernels):
+        platform_kernels = platform_kernels + [
+            k for k in all_kernels if k not in platform_kernels
+        ]
+
+    for kernel in platform_kernels:
+"""
+        assert ls.count(old) == 1, "kernels/linear/__init__.py choose_scaled_mm_linear_kernel anchor missing"
+        lin_path.write_text(ls.replace(old, new, 1), encoding="utf-8")
+        print("[OK] kernels/linear/__init__.py: --linear-backend falls back to the automatic order per layer")
+    if not done_fp8:
+        old_imp = "from vllm.model_executor.kernels.linear.scaled_mm import (\n    MarlinFP8ScaledMMLinearKernel,\n)\n"
+        new_imp = (
+            "from vllm.model_executor.kernels.linear.scaled_mm import (\n"
+            "    MarlinFP8ScaledMMLinearKernel,\n"
+            ")\n"
+            "from vllm.model_executor.kernels.linear.scaled_mm.deep_gemm import (\n"
+            "    DeepGemmFp8BlockScaledMMKernel,\n"
+            ")\n"
+        )
+        assert fs.count(old_imp) == 1, "quantization/fp8.py scaled_mm import anchor missing"
+        fs = fs.replace(old_imp, new_imp, 1)
+        old_apply = """        if input_scale is not None:
+            replace_parameter(layer, "input_scale", input_scale)
+        else:
+            layer.input_scale = None
+
+        self.fp8_linear.process_weights_after_loading(layer)
+
+    def apply(
+"""
+        new_apply = """        if input_scale is not None:
+            replace_parameter(layer, "input_scale", input_scale)
+        else:
+            layer.input_scale = None
+
+        # Grouped-BMM linears stay on DeepGemm (its fp8_einsum weight layout).
+        if getattr(layer, "is_bmm", False) and not isinstance(
+            self.fp8_linear, DeepGemmFp8BlockScaledMMKernel
+        ):
+            self.fp8_linear = init_fp8_linear_kernel(
+                activation_quant_key=self.activation_quant_key,
+                weight_quant_key=self.weight_quant_key,
+                weight_shape=layer.weight.shape,
+                input_dtype=self.input_dtype,
+                out_dtype=self.out_dtype,
+                force_kernel=DeepGemmFp8BlockScaledMMKernel,
+                module_name=self.__class__.__name__,
+            )
+        self.fp8_linear.process_weights_after_loading(layer)
+
+    def apply(
+"""
+        assert fs.count(old_apply) == 1, "quantization/fp8.py process_weights_after_loading anchor missing"
+        fp8_path.write_text(fs.replace(old_apply, new_apply, 1), encoding="utf-8")
+        print("[OK] quantization/fp8.py: grouped-BMM layers stay on DeepGemm under --linear-backend")
+
+
+
 def verify_bytecode_compilation(vllm_root: Path, ernie_root: Path) -> None:
     import b12x
 
@@ -1195,6 +1297,8 @@ def verify_bytecode_compilation(vllm_root: Path, ernie_root: Path) -> None:
         b_root / "moe/_shared/kernels/tiny_decode.py",
         b_root / "moe/fused_moe/_impl.py",
         vllm_root / "config/speculative.py",
+        vllm_root / "model_executor/kernels/linear/__init__.py",
+        vllm_root / "model_executor/layers/quantization/fp8.py",
         vllm_root / "v1/worker/gpu/spec_decode/dspark/speculator.py",
         vllm_root / "model_executor/model_loader/weight_utils.py",
         vllm_root / "distributed/device_communicators/shm_broadcast.py",
@@ -1214,6 +1318,7 @@ def main() -> None:
     patch_b12x_situ_and_tiny_decode()
     patch_flashindexer_sm121_zero_copy_pad16(ernie_root)
     patch_dspark_topk_markov_and_multimax(vllm_root, ernie_root)
+    patch_linear_backend_per_layer_fallback(vllm_root)
     verify_bytecode_compilation(vllm_root, ernie_root)
 
 

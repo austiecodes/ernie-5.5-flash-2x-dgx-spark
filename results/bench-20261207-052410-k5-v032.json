@@ -1,0 +1,46 @@
+{
+  "api": "http://127.0.0.1:8898",
+  "model": "baidu/ERNIE-5.5-Flash-Preview",
+  "quick": true,
+  "tag": "k5-v032",
+  "results": [
+    {
+      "pos_rate": [
+        0.891,
+        0.762,
+        0.636,
+        0.544,
+        0.464
+      ],
+      "label": "code-greedy-C1",
+      "concurrency": 1,
+      "n": 1,
+      "wall_s": 17.43724829191342,
+      "prompt_tokens": 24,
+      "completion_tokens": 1024,
+      "agg_tps": 58.72486202280456,
+      "per_stream_tps": 58.72572067827157,
+      "ttft_p50_ms": 250.76579209417105,
+      "ttft_p99_ms": 250.76579209417105,
+      "visible_ttft_p50_ms": 250.76579209417105,
+      "visible_ttft_p99_ms": 250.76579209417105,
+      "answer_ttft_p50_ms": 250.76579209417105,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 16.799831419240025,
+      "itl_p99_ms": 81.73346602357924,
+      "accept_pct": 65.94142259414225,
+      "accepted_per_step": 3.297071129707113,
+      "step_ms": 72.19007057556279,
+      "steps": 239.0,
+      "ttft_s_list": [
+        0.25
+      ],
+      "e2e_s_list": [
+        17.44
+      ],
+      "samples": [
+        " The cache should support `get(key)` and `put(key, value)` operations, both with O(1) time complexity. Include a `capacity` parameter in the constructor. Provide a `main` function that demonstrates us"
+      ]
+    }
+  ]
+}

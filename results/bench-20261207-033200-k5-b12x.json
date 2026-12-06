@@ -1,0 +1,132 @@
+{
+  "api": "http://127.0.0.1:8898",
+  "model": "baidu/ERNIE-5.5-Flash-Preview",
+  "quick": true,
+  "tag": "k5-b12x",
+  "results": [
+    {
+      "pos_rate": [
+        0.784,
+        0.549,
+        0.361,
+        0.212,
+        0.152
+      ],
+      "label": "decode-greedy-C1",
+      "concurrency": 1,
+      "n": 2,
+      "wall_s": 51.96537920786068,
+      "prompt_tokens": 2049,
+      "completion_tokens": 2048,
+      "agg_tps": 39.410854519275865,
+      "per_stream_tps": 39.62862809313698,
+      "ttft_p50_ms": 2508.8757295161486,
+      "ttft_p99_ms": 3719.7546032536775,
+      "visible_ttft_p50_ms": 2508.8757295161486,
+      "visible_ttft_p99_ms": 3719.7546032536775,
+      "answer_ttft_p50_ms": 2508.8757295161486,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 22.945810728096465,
+      "itl_p99_ms": 76.94815510418263,
+      "accept_pct": 41.16417910447761,
+      "accepted_per_step": 2.0582089552238805,
+      "step_ms": 70.1730838535368,
+      "steps": 670.0,
+      "ttft_s_list": [
+        1.27,
+        3.74
+      ],
+      "e2e_s_list": [
+        24.06,
+        27.91
+      ],
+      "samples": [
+        ".\n What have you to confess now? It's just as well for two fellows to\n know the worst of one another before they begin to live together.\"\n\n I laughed at this cross-examination. \"I keep a bull pup,\" sa",
+        ". Anatomy.--Accurate, but unsystematic.\n 9. Sensational Literature.--Immense. He appears to know every detail\n of every horror perpetrated in the century.\n 10. Plays the violin well.\n 11. Is an expert"
+      ]
+    },
+    {
+      "pos_rate": [
+        0.749,
+        0.475,
+        0.253,
+        0.128,
+        0.061
+      ],
+      "label": "decode-greedy-C4",
+      "concurrency": 4,
+      "n": 4,
+      "wall_s": 48.696595625020564,
+      "prompt_tokens": 2049,
+      "completion_tokens": 4096,
+      "agg_tps": 84.11265607847653,
+      "per_stream_tps": 21.650580118585047,
+      "ttft_p50_ms": 3640.7457089517266,
+      "ttft_p99_ms": 3642.662441711873,
+      "visible_ttft_p50_ms": 3640.7457089517266,
+      "visible_ttft_p99_ms": 3642.662441711873,
+      "answer_ttft_p50_ms": 3640.7457089517266,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 43.236136200559216,
+      "itl_p99_ms": 127.05394637770945,
+      "accept_pct": 33.32033788174139,
+      "accepted_per_step": 1.6660168940870694,
+      "step_ms": 115.26826954574038,
+      "steps": 1539.0,
+      "ttft_s_list": [
+        1.31,
+        3.64,
+        3.64,
+        3.64
+      ],
+      "e2e_s_list": [
+        45.52,
+        47.05,
+        48.05,
+        48.7
+      ],
+      "samples": [
+        ".\n What have you to confess?\"\n\n \"I'm afraid I keep the Newfoundland,\" I answered. \"I object to rows\n because my nerves are shaken, and I get up at all sorts of ungodly\n hours, and I am extremely lazy.",
+        ". Anatomy.--Accurate, but unsystematic.\n 9. Literature-Sensational.--Immense. He appears to know every detail\n of every horror perpetrated in the century.\n 10. Plays the violin well.\n 11. Is an expert"
+      ]
+    },
+    {
+      "pos_rate": [
+        0.94,
+        0.894,
+        0.814,
+        0.764,
+        0.734
+      ],
+      "label": "code-greedy-C1",
+      "concurrency": 1,
+      "n": 1,
+      "wall_s": 14.057493082946166,
+      "prompt_tokens": 24,
+      "completion_tokens": 1024,
+      "agg_tps": 72.84371359515478,
+      "per_stream_tps": 72.84527098965384,
+      "ttft_p50_ms": 191.49279105477035,
+      "ttft_p99_ms": 191.49279105477035,
+      "visible_ttft_p50_ms": 191.49279105477035,
+      "visible_ttft_p99_ms": 191.49279105477035,
+      "answer_ttft_p50_ms": 191.49279105477035,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 13.553958699809986,
+      "itl_p99_ms": 81.35059541557027,
+      "accept_pct": 82.91457286432161,
+      "accepted_per_step": 4.1457286432160805,
+      "step_ms": 69.74499351058003,
+      "steps": 199.0,
+      "ttft_s_list": [
+        0.19
+      ],
+      "e2e_s_list": [
+        14.06
+      ],
+      "samples": [
+        " The cache should support `get(key)` and `put(key, value)` operations, and have a configurable capacity. Include tests for basic operations, capacity eviction, and edge cases.\n```python\nfrom typing im"
+      ]
+    }
+  ]
+}

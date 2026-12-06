@@ -1,0 +1,177 @@
+{
+  "api": "http://127.0.0.1:8898",
+  "model": "baidu/ERNIE-5.5-Flash-Preview",
+  "quick": true,
+  "tag": "k5-splitk",
+  "results": [
+    {
+      "pos_rate": [
+        0.837,
+        0.633,
+        0.465,
+        0.36,
+        0.305
+      ],
+      "label": "decode-greedy-C1",
+      "concurrency": 1,
+      "n": 2,
+      "wall_s": 41.499332750216126,
+      "prompt_tokens": 2049,
+      "completion_tokens": 2048,
+      "agg_tps": 49.35019105793536,
+      "per_stream_tps": 49.90074970699682,
+      "ttft_p50_ms": 770.4680840251967,
+      "ttft_p99_ms": 797.232129003387,
+      "visible_ttft_p50_ms": 770.4680840251967,
+      "visible_ttft_p99_ms": 797.232129003387,
+      "answer_ttft_p50_ms": 770.4680840251967,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 19.529773195397986,
+      "itl_p99_ms": 76.05774055467917,
+      "accept_pct": 52.0,
+      "accepted_per_step": 2.6,
+      "step_ms": 70.30718350343275,
+      "steps": 570.0,
+      "ttft_s_list": [
+        0.74,
+        0.8
+      ],
+      "e2e_s_list": [
+        18.57,
+        22.93
+      ],
+      "samples": [
+        ".\n What have you to confess now? It's just as well for two fellows to\n know the worst of one another before they begin to live together.\"\n\n I laughed at this cross-examination. \"I keep a bull-pup,\" sa",
+        ". Anatomy.--Accurate, but unsystematic.\n 9. Sensational Literature.--Immense. He appears to know every detail\n of every horror perpetrated in the century.\n 10. Plays the violin well.\n 11. Is an expert"
+      ]
+    },
+    {
+      "pos_rate": [
+        0.715,
+        0.422,
+        0.228,
+        0.134,
+        0.063
+      ],
+      "label": "decode-greedy-C4",
+      "concurrency": 4,
+      "n": 4,
+      "wall_s": 51.17750608292408,
+      "prompt_tokens": 2049,
+      "completion_tokens": 4096,
+      "agg_tps": 80.03516219338937,
+      "per_stream_tps": 21.372967013390454,
+      "ttft_p50_ms": 2504.7139999223873,
+      "ttft_p99_ms": 2507.239049086347,
+      "visible_ttft_p50_ms": 2504.7139999223873,
+      "visible_ttft_p99_ms": 2507.239049086347,
+      "answer_ttft_p50_ms": 2504.7139999223873,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 45.474477455507916,
+      "itl_p99_ms": 125.83914823830126,
+      "accept_pct": 31.25156445556946,
+      "accepted_per_step": 1.562578222778473,
+      "step_ms": 116.53190561971522,
+      "steps": 1598.0,
+      "ttft_s_list": [
+        0.3,
+        2.5,
+        2.51,
+        2.51
+      ],
+      "e2e_s_list": [
+        45.02,
+        47.78,
+        48.07,
+        51.17
+      ],
+      "samples": [
+        ".\n What have you to confess now? It's just as well for two fellows to\n know the worst of one another before they begin to live together.\"\n\n I laughed at this cross-examination. \"I keep a bull pup,\" I ",
+        ". Anatomy.--Accurate, but unsystematic.\n 9. Sensational Literature.--Immense. He appears to know every detail\n of every horror perpetrated in the century.\n 10. Plays the violin well.\n 11. Is an expert"
+      ]
+    },
+    {
+      "pos_rate": [
+        0.872,
+        0.752,
+        0.628,
+        0.525,
+        0.45
+      ],
+      "label": "code-greedy-C1",
+      "concurrency": 1,
+      "n": 1,
+      "wall_s": 17.807072083000094,
+      "prompt_tokens": 24,
+      "completion_tokens": 1024,
+      "agg_tps": 57.50524259277772,
+      "per_stream_tps": 57.50588887016571,
+      "ttft_p50_ms": 175.36104191094637,
+      "ttft_p99_ms": 175.36104191094637,
+      "visible_ttft_p50_ms": 175.36104191094637,
+      "visible_ttft_p99_ms": 175.36104191094637,
+      "answer_ttft_p50_ms": 175.36104191094637,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 17.235103535774517,
+      "itl_p99_ms": 81.32479098625481,
+      "accept_pct": 64.54545454545455,
+      "accepted_per_step": 3.227272727272727,
+      "step_ms": 72.85748312850136,
+      "steps": 242.0,
+      "ttft_s_list": [
+        0.18
+      ],
+      "e2e_s_list": [
+        17.81
+      ],
+      "samples": [
+        " The cache should support `get(key)` and `put(key, value)` operations, evicting the least recently used item when capacity is exceeded. Include a `capacity` attribute and handle edge cases such as zer"
+      ]
+    },
+    {
+      "pos_rate": [
+        0.736,
+        0.496,
+        0.338,
+        0.201,
+        0.11
+      ],
+      "label": "chat-C4",
+      "concurrency": 4,
+      "n": 4,
+      "wall_s": 26.964462208095938,
+      "prompt_tokens": 2073,
+      "completion_tokens": 2048,
+      "agg_tps": 75.95182074074887,
+      "per_stream_tps": 19.695072389095646,
+      "ttft_p50_ms": 4303.032729076222,
+      "ttft_p99_ms": 4303.287768131122,
+      "visible_ttft_p50_ms": 4303.672729060054,
+      "visible_ttft_p99_ms": 4304.212281296495,
+      "answer_ttft_p50_ms": 10929.839125135913,
+      "reasoning_tokens": 321.25,
+      "tpot_p50_ms": 44.068283105493244,
+      "itl_p99_ms": 142.17009934829545,
+      "accept_pct": 37.6123595505618,
+      "accepted_per_step": 1.8806179775280898,
+      "step_ms": 126.94388855248123,
+      "steps": 712.0,
+      "ttft_s_list": [
+        1.22,
+        4.3,
+        4.3,
+        4.3
+      ],
+      "e2e_s_list": [
+        24.88,
+        25.57,
+        26.68,
+        26.96
+      ],
+      "samples": [
+        "The user has pasted a chunk of text from Arthur Conan Doyle's \"A Study in Scarlet\" (Part II, \"The Country of the Saints\"), and it cuts off mid-sentence: \"we've been in the mountains for\". There's no e",
+        "The user has pasted a chunk of text from A Study in Scarlet (Conan Doyle) \u2014 chapters II/III of the Mormon portion. There's no instruction. The message is just the text. I should ask what they want, or"
+      ]
+    }
+  ]
+}
