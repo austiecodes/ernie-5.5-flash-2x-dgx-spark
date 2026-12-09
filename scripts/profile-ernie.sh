@@ -6,6 +6,8 @@
 #
 # Usage: scripts/profile-ernie.sh [max_tokens] [prompt]
 #   default: 128 tokens on a coding task, where DSpark accepts ~90% of drafts
+#   a long prompt (e.g. "$(cat prompt4k.txt)" with max_tokens 8) profiles the
+#   prefill chunk; scripts/prefill_budget.py TRACE 4096 prints its budget.
 set -euo pipefail
 # shellcheck source=lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"

@@ -162,6 +162,11 @@ services:
       HF_HUB_OFFLINE: "1"
       TRANSFORMERS_OFFLINE: "1"
       VLLM_ENGINE_READY_TIMEOUT_S: "3600"
+      # vLLM 0.32 auto-enables its "breakable" piecewise CUDA graphs; they segfault in
+      # cudaGraphLaunch on the small prefill-tail batches with the bf16 router gate
+      # (patch 11), so the default is 0: FULL decode graphs only, small prefill batches
+      # run eager (about +8 ms TTFT on a 24-token prompt). See HANDOFF.md.
+      VLLM_USE_BREAKABLE_CUDAGRAPH: "${VLLM_USE_BREAKABLE_CUDAGRAPH-0}"
       PYTHONUNBUFFERED: "1"
 
       # --- JIT caches, persisted through the CACHE_DIR bind ---

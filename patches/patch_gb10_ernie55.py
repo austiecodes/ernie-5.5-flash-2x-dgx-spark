@@ -21,6 +21,9 @@ Applies 9 surgical, mathematically lossless SM121 adaptations & optimizations:
  10. `--linear-backend` fixes for vLLM 0.32: fall back to the automatic kernel order per layer (it raises when the
      forced backend has no kernel for one shape, e.g. `b12x` with the N=1600 fused q/kv projection), and keep grouped-BMM
      linears (`is_bmm`, the plugin's `wo_a`) on DeepGemm, whose `fp8_einsum` weight layout they need.
+ 11. MoE router gate: `GateLinear` keeps the checkpoint's bf16 weight and M<=16 batches run a split-K Triton
+     GEMV (`patches/router_gemm_triton.py`, 39 us instead of the 120 us fp32 Gemv at decode); cuBLAS `out_dtype`
+     keeps larger batches (it segfaults under piecewise graphs for sub-16 batches).
 """
 from __future__ import annotations
 
@@ -1283,6 +1286,60 @@ def patch_linear_backend_per_layer_fallback(vllm_root: Path) -> None:
 
 
 
+def patch_router_gate_triton(vllm_root: Path, ernie_root: Path) -> None:
+    # The MoE router gate: the plugin builds GateLinear with a float32 weight (an upcast of the
+    # bf16 checkpoint), so on family 120, where no specialized router kernel is eligible, it runs a
+    # fp32 F.linear whose cuBLAS Gemv takes 120 us at M<=8 and 3 ms at M=4096, on the critical path
+    # of every MoE layer. Keep the bf16 weight (enables the bf16->fp32 tier) and route M<=16 through
+    # a split-K Triton GEMV (patches/router_gemm_triton.py); cuBLAS out_dtype keeps larger batches,
+    # because it segfaults in cudaGraphLaunch for sub-16 batches replayed via piecewise graphs.
+    src = Path(__file__).resolve().parent / "router_gemm_triton.py"
+    dst = vllm_root / "model_executor/layers/fused_moe/router/router_gemm_triton.py"
+    text = src.read_text(encoding="utf-8")
+    if not dst.exists() or dst.read_text(encoding="utf-8") != text:
+        dst.write_text(text, encoding="utf-8")
+        print("[OK] layers/fused_moe/router/router_gemm_triton.py installed")
+    gl_path = vllm_root / "model_executor/layers/fused_moe/router/gate_linear.py"
+    gs = gl_path.read_text(encoding="utf-8")
+    if "router_gemm_triton" not in gs:
+        old_imp = "from vllm.model_executor.layers.quantization import QuantizationConfig\n"
+        new_imp = old_imp + "from vllm.model_executor.layers.fused_moe.router import router_gemm_triton\n"
+        assert gs.count(old_imp) == 1, "gate_linear.py import anchor missing"
+        gs = gs.replace(old_imp, new_imp, 1)
+        old_t5 = """        if self.allow_cublas_router_gemm and x.dtype == torch.bfloat16:
+            output = torch.mm(x, self.weight.T, out_dtype=torch.float32)
+            return self._return(output)
+"""
+        new_t5 = """        if self.allow_cublas_router_gemm and x.dtype == torch.bfloat16:
+            if (
+                current_platform.is_device_capability_family(120)
+                and x.shape[0] <= router_gemm_triton.MAX_M
+            ):
+                output = router_gemm_triton.router_gemm(x, self.weight)
+            else:
+                output = torch.mm(x, self.weight.T, out_dtype=torch.float32)
+            return self._return(output)
+"""
+        assert gs.count(old_t5) == 1, "gate_linear.py tier-5 anchor missing"
+        gs = gs.replace(old_t5, new_t5, 1)
+        gl_path.write_text(gs, encoding="utf-8")
+        print("[OK] gate_linear.py: family-120 router GEMM M<=16 -> Triton split-K GEMV")
+    moe_path = ernie_root / "models/ernie5_5/nvidia/moe.py"
+    ms = moe_path.read_text(encoding="utf-8")
+    old_gate = """            out_dtype=torch.float32,
+            params_dtype=torch.float32,
+            prefix=f"{prefix}.gate","""
+    new_gate = """            out_dtype=torch.float32,
+            params_dtype=torch.bfloat16,
+            prefix=f"{prefix}.gate","""
+    if old_gate in ms:
+        assert ms.count(old_gate) == 1, "nvidia/moe.py GateLinear params_dtype anchor missing"
+        moe_path.write_text(ms.replace(old_gate, new_gate, 1), encoding="utf-8")
+        print("[OK] nvidia/moe.py: router GateLinear keeps the checkpoint's bfloat16 weight")
+    else:
+        print("[skip] nvidia/moe.py gate already bfloat16")
+
+
 def verify_bytecode_compilation(vllm_root: Path, ernie_root: Path) -> None:
     import b12x
 
@@ -1299,6 +1356,8 @@ def verify_bytecode_compilation(vllm_root: Path, ernie_root: Path) -> None:
         vllm_root / "config/speculative.py",
         vllm_root / "model_executor/kernels/linear/__init__.py",
         vllm_root / "model_executor/layers/quantization/fp8.py",
+        vllm_root / "model_executor/layers/fused_moe/router/router_gemm_triton.py",
+        vllm_root / "model_executor/layers/fused_moe/router/gate_linear.py",
         vllm_root / "v1/worker/gpu/spec_decode/dspark/speculator.py",
         vllm_root / "model_executor/model_loader/weight_utils.py",
         vllm_root / "distributed/device_communicators/shm_broadcast.py",
@@ -1319,6 +1378,7 @@ def main() -> None:
     patch_flashindexer_sm121_zero_copy_pad16(ernie_root)
     patch_dspark_topk_markov_and_multimax(vllm_root, ernie_root)
     patch_linear_backend_per_layer_fallback(vllm_root)
+    patch_router_gate_triton(vllm_root, ernie_root)
     verify_bytecode_compilation(vllm_root, ernie_root)
 
 

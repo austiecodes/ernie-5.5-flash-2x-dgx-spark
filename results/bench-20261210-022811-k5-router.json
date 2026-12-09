@@ -1,0 +1,177 @@
+{
+  "api": "http://127.0.0.1:8898",
+  "model": "baidu/ERNIE-5.5-Flash-Preview",
+  "quick": true,
+  "tag": "k5-router",
+  "results": [
+    {
+      "pos_rate": [
+        0.734,
+        0.463,
+        0.243,
+        0.13,
+        0.064
+      ],
+      "label": "decode-greedy-C1",
+      "concurrency": 1,
+      "n": 2,
+      "wall_s": 54.93186958297156,
+      "prompt_tokens": 2049,
+      "completion_tokens": 2048,
+      "agg_tps": 37.28254682660325,
+      "per_stream_tps": 37.78356106887901,
+      "ttft_p50_ms": 1415.634291479364,
+      "ttft_p99_ms": 1647.7201784588397,
+      "visible_ttft_p50_ms": 1415.634291479364,
+      "visible_ttft_p99_ms": 1647.7201784588397,
+      "answer_ttft_p50_ms": 1415.634291479364,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 25.46441907045829,
+      "itl_p99_ms": 74.10799702629447,
+      "accept_pct": 32.68983268983269,
+      "accepted_per_step": 1.6344916344916345,
+      "step_ms": 67.0857990183116,
+      "steps": 777.0,
+      "ttft_s_list": [
+        1.18,
+        1.65
+      ],
+      "e2e_s_list": [
+        24.3,
+        30.63
+      ],
+      "samples": [
+        ".\n What have you to confess?\"\n\n \"I'm afraid I keep the bulldog,\" I answered; \"and I object to rows,\n because my nerves are shaken, and I get up at all sorts of ungodly\n hours, and I am extremely lazy.",
+        ". Anatomy.--Accurate, but unsystematic.\n 9. Sensational Literature.--Immense. He appears to know every detail\n of every horror perpetrated in the century.\n 10. Plays the violin well.\n 11. Is an expert"
+      ]
+    },
+    {
+      "pos_rate": [
+        0.777,
+        0.516,
+        0.339,
+        0.227,
+        0.171
+      ],
+      "label": "decode-greedy-C4",
+      "concurrency": 4,
+      "n": 4,
+      "wall_s": 46.53674537502229,
+      "prompt_tokens": 2049,
+      "completion_tokens": 4096,
+      "agg_tps": 88.01646885685413,
+      "per_stream_tps": 27.744094370832787,
+      "ttft_p50_ms": 1978.6937915487215,
+      "ttft_p99_ms": 2999.186195177026,
+      "visible_ttft_p50_ms": 1978.6937915487215,
+      "visible_ttft_p99_ms": 2999.186195177026,
+      "answer_ttft_p50_ms": 1978.6937915487215,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 35.70853920236051,
+      "itl_p99_ms": 123.82344345096499,
+      "accept_pct": 40.59084194977844,
+      "accepted_per_step": 2.0295420974889216,
+      "step_ms": 108.18052275338465,
+      "steps": 1354.0,
+      "ttft_s_list": [
+        0.28,
+        1.98,
+        1.98,
+        3.03
+      ],
+      "e2e_s_list": [
+        28.18,
+        36.87,
+        41.2,
+        46.54
+      ],
+      "samples": [
+        ".\n What have you to confess?\"\n\n \"It's hard to express the inexpressible,\" I answered.\n\n \"Well, then, I play the violin, and I also dabble a good deal with\n poisons. I have a set of chemicals in my roo",
+        ". Anatomy.--Accurate, but unsystematic.\n 9. Sensational Literature.--Immense. He appears to know every detail\n of every horror perpetrated in the century.\n 10. Plays the violin well.\n 11. Is an expert"
+      ]
+    },
+    {
+      "pos_rate": [
+        0.918,
+        0.826,
+        0.721,
+        0.658,
+        0.557
+      ],
+      "label": "code-greedy-C1",
+      "concurrency": 1,
+      "n": 1,
+      "wall_s": 15.541306708939373,
+      "prompt_tokens": 24,
+      "completion_tokens": 1024,
+      "agg_tps": 65.88892550527906,
+      "per_stream_tps": 65.89021348734128,
+      "ttft_p50_ms": 180.3592499345541,
+      "ttft_p99_ms": 180.3592499345541,
+      "visible_ttft_p50_ms": 180.3592499345541,
+      "visible_ttft_p99_ms": 180.3592499345541,
+      "answer_ttft_p50_ms": 180.3592499345541,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 15.015291952039183,
+      "itl_p99_ms": 76.6216138470918,
+      "accept_pct": 73.60730593607306,
+      "accepted_per_step": 3.680365296803653,
+      "step_ms": 70.27705137369936,
+      "steps": 219.0,
+      "ttft_s_list": [
+        0.18
+      ],
+      "e2e_s_list": [
+        15.54
+      ],
+      "samples": [
+        " The cache should support `get` and `put` operations in O(1) time. Include a `main` function that runs the tests and prints a summary. Provide the code in a single block.\n```python\nfrom typing import "
+      ]
+    },
+    {
+      "pos_rate": [
+        0.739,
+        0.49,
+        0.317,
+        0.199,
+        0.131
+      ],
+      "label": "chat-C4",
+      "concurrency": 4,
+      "n": 4,
+      "wall_s": 26.805597333004698,
+      "prompt_tokens": 2073,
+      "completion_tokens": 2048,
+      "agg_tps": 76.4019534635916,
+      "per_stream_tps": 20.21424697271739,
+      "ttft_p50_ms": 4515.562020940706,
+      "ttft_p99_ms": 4516.700565677602,
+      "visible_ttft_p50_ms": 4516.020354349166,
+      "visible_ttft_p99_ms": 4517.295167176053,
+      "answer_ttft_p50_ms": 11233.922166982666,
+      "reasoning_tokens": 276,
+      "tpot_p50_ms": 41.917548720167176,
+      "itl_p99_ms": 143.1052199844271,
+      "accept_pct": 37.52808988764045,
+      "accepted_per_step": 1.8764044943820224,
+      "step_ms": 120.57182553216626,
+      "steps": 712.0,
+      "ttft_s_list": [
+        1.11,
+        4.52,
+        4.52,
+        4.52
+      ],
+      "e2e_s_list": [
+        23.58,
+        25.07,
+        26.1,
+        26.8
+      ],
+      "samples": [
+        "The user has pasted a chunk of text from Arthur Conan Doyle's \"A Study in Scarlet\" (Part II, Chapter 2 \u2014 \"The Flower of Utah\"). There's no explicit instruction. The message just ends mid-sentence: \"we",
+        "The user has pasted a chunk of text from A Study in Scarlet (Conan Doyle) \u2014 Chapter II/III, the Utah section. There's no explicit instruction. The message is just the text. There's no question or task"
+      ]
+    }
+  ]
+}

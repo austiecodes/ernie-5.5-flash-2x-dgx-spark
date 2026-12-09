@@ -1,0 +1,44 @@
+{
+  "api": "http://127.0.0.1:8898",
+  "model": "baidu/ERNIE-5.5-Flash-Preview",
+  "quick": false,
+  "tag": "k5-router-nobreak",
+  "results": [
+    {
+      "label": "needle-32768",
+      "haystack_tokens": 32768,
+      "prompt_tokens": 32893,
+      "found": 3,
+      "needles": 3,
+      "ok": true,
+      "ttft_s": 16.236093915998936,
+      "e2e_s": 19.689057665877044,
+      "prefill_tps": 2025.9183132457408,
+      "answer": "SECRET-CODE-439563 | SECRET-CODE-258176 | SECRET-CODE-514002<|ERNIE_MASK|>se<|ERNIE_MASK|>-CODE-439563 | SECRET-CODE-258176 | SECRET-CODE-514002<|ERNIE_MASK|> |"
+    },
+    {
+      "label": "needle-65536",
+      "haystack_tokens": 65536,
+      "prompt_tokens": 65663,
+      "found": 3,
+      "needles": 3,
+      "ok": true,
+      "ttft_s": 33.18538929219358,
+      "e2e_s": 36.77098733303137,
+      "prefill_tps": 1978.6719818726476,
+      "answer": "SECRET-CODE-439563 | SECRET-CODE-258176 | SECRET-CODE-514002<|ERNIE_MASK|>trewq<|ERNIE_MASK|>--<|ERNIE_MASK|>--<|ERNIE_MASK|> <|ERNIE_MASK|>Whoa there! It looks"
+    },
+    {
+      "label": "needle-130000",
+      "haystack_tokens": 130000,
+      "prompt_tokens": 130127,
+      "found": 3,
+      "needles": 3,
+      "ok": true,
+      "ttft_s": 69.46848229179159,
+      "e2e_s": 73.32134308386594,
+      "prefill_tps": 1873.1804079643157,
+      "answer": "SECRET-CODE-439563 | SECRET-CODE-258176 | SECRET-CODE-514002<|ERNIE_MASK|>,<|ERNIE_MASK|> |  | user | The document above contains 3 pass phrases of the form 'SE"
+    }
+  ]
+}

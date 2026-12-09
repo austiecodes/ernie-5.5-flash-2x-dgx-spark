@@ -113,6 +113,7 @@ medium and high.
 | `TORCH_PROFILER_DIR` | `/root/.cache/ernie55/profile` | Enables `POST /start_profile` and `/stop_profile` (`scripts/profile-ernie.sh`); no cost until a session starts. Must sit inside `CACHE_DIR`; empty disables the endpoints. |
 | `NCCL_DEBUG` | `WARN` | Set to `INFO` once and confirm `via NET/IB` in `scripts/logs-ernie.sh`. |
 | `READY_TIMEOUT_S` | `1800` | Launcher wait for `/v1/models`. |
+| `VLLM_USE_BREAKABLE_CUDAGRAPH` | `0` | vLLM 0.32 auto-enables its "breakable" piecewise CUDA graphs unless this is set; with the bf16 router gate of image v0.3.4 they segfault in `cudaGraphLaunch` on the small prefill-tail batches (the 9-token tail of a 16K prompt), with the cuBLAS kernel and with the Triton kernel alike. 0 keeps FULL decode graphs and runs prefill batches under ~96 tokens eager (+8 ms TTFT on a 24-token prompt). |
 
 Tuning candidates from tedngai, not enabled by default: `NCCL_IB_HCA` on both
 controllers (already the default here). The default CUDA-graph capture sizes
@@ -167,7 +168,7 @@ wall, 79 ms of GPU time because of concurrent streams):
 | `lm_head` GEMV `cutlass::Kernel2` bf16 wmma, 3.3 ms each | 2 | | 6.6 ms | 8% | 824 MB of bf16 `lm_head` per rank read twice per step: once for the verify rows, once for the draft rows. This is the "cutlass tail" of the earlier budget, not the indexer. |
 | NCCL all-reduce RING_LL over RoCE | 173 | 31 us | 5.3 ms | 7% | 2 per layer + 2 per draft step. |
 | indexer `wq_b` GEMM (bf16 wmma, [8192x1024], aux stream) | 42 | 65 us | 2.7 ms | 4% | ~260 GB/s; overlaps the attention path. |
-| router gate GEMM (fp32 cuBLAS `gemmSN` Gemv, [1024x4096] fp32 copy of the bf16 gates) | 42 | 118 us | 5.0 ms | 6% | Runs in parallel with `fc1_latent_proj` (66 us) and is the longer one, so ~2.5 ms/step is exposed. A bf16 weight (65 us cuBLAS `out_dtype` GEMM) segfaults under the piecewise graphs for batches under 16 tokens; a Triton GEMV is the safe route (HANDOFF.md). |
+| router gate GEMM (bf16 split-K Triton GEMV since v0.3.4; was a 118 us fp32 cuBLAS Gemv) | 42 | 39 us | 1.6 ms | 2% | Runs in parallel with `fc1_latent_proj` (66 us) and is the longer one, so ~2.5 ms/step is exposed. A bf16 weight (65 us cuBLAS `out_dtype` GEMM) segfaults under the piecewise graphs for batches under 16 tokens; a Triton GEMV is the safe route (HANDOFF.md). |
 | per-token FP8 quant, sparse MLA, mHC mixers, `situ_and_mul`, Markov head, elementwise, embedding | | | ~11 ms | 14% | many 2-25 us kernels |
 
 Step time is a function of k alone (`54 + 3.1 k` ms at C=1); acceptance is a
@@ -175,7 +176,10 @@ property of the text. Only kernels on the per-layer critical path can shorten
 the step; the rest overlaps longer kernels on aux streams. Per HCA layer the
 path is the q-projection pair (91 us: fused q/kv alongside `wq_b`), `wo_a`
 einsum (92), `wo_b` (79), router gate (120; the parallel `fc1_latent_proj`
-takes 40), MoE expert kernel (530). A split-K Triton GEMV that cut the fused
+takes 40), MoE expert kernel (530). The router gate fix (patch 11, bf16 weight
++ Triton GEMV for M<=16, 120 -> 39 us) cuts the step 2-3% with the breakable
+piecewise graphs off (4-7% with them on, which crash; see the
+`VLLM_USE_BREAKABLE_CUDAGRAPH` knob). A split-K Triton GEMV that cut the fused
 q/kv projection from 91 to 35 us and the attention gate from 74 to 24 us left
 the step unchanged (2026-12-07, `results/bench-20261207-051*-k5-splitk.md`):
 both are hidden by overlap and the extra memory parallelism slowed the
@@ -188,6 +192,28 @@ torch.compile fusions for the long tail (`compilation_config.mode` is `NONE`
 today), and per-request k, which vLLM 0.32 has (`enable_adaptive_verification`,
 dspark only) but which gates on capability family 100/90 in the FlashIndexer
 and the SM120 sparse-MLA builder, so it is a kernel port on GB10.
+
+### Where a prefill chunk goes (torch profiler, 2026-12-10, v0.3.2, 4096-token prompt)
+
+`scripts/profile-ernie.sh 8 "$(cat prompt.txt)"` with a long prompt and
+`scripts/prefill_budget.py TRACE.json.gz 4096` print the budget of the first
+forward. A 4096-token prompt takes 2.34 s (1,753 tok/s), GPU busy 99% of the
+wall, so prefill is GPU- and wire-bound, not CPU-bound:
+
+| Kernel family | per 4096-token chunk | share | note |
+| --- | ---: | ---: | --- |
+| dense GEMMs (deep_gemm FP8, cuBLAS bf16, MAGMA fp32 gate) | 844 ms | 36% | The router gate runs as a fp32 `magma_sgemmEx` at 3 ms per layer (155 ms, 6.6%) because the plugin keeps a fp32 gate weight; 164 small bf16 projections (compressor, indexer) at ~0.9 ms each. |
+| MoE (b12x W4A8 phase 1 + 2) | 407 ms | 18% | ~68% of it is reading the 76 GB of expert weights once per chunk (every expert is touched at this M); `MAX_NUM_BATCHED_TOKENS=16384` halves that share per token. |
+| NCCL all-reduce (`RING_LL`, 164 calls, p50 1.75 ms) | 366 ms | 16% | 32 MiB per call over the 200 Gbit/s RoCE link, ~75% of line rate, all on the LL protocol; `NCCL_PROTO=Simple` is the A/B to run, and the second QSFP port is uncabled. |
+| attention (sparse MLA prefill) | 213 ms | 9% | |
+| norm / quant / RoPE | 202 ms | 9% | |
+| mHC mixers (`mhc_post` 120 ms, `mhc_pre` 72 ms, TF32 `mapping_proj` GEMMs 127 ms) | ~320 ms | 14% | the `sm120_tf32_hc_prenorm_gemm` for the [16384x24] projections runs 644 us for 3 GFLOP |
+| other (elementwise, embedding, copies) | ~180 ms | 8% | |
+
+The first prefill of a process carries ~100 ms of first-call anomalies in
+one DSA layer (79 ms `cutlass::Kernel2`, 25 ms `sparse_mla_prefill_mg`);
+steady state is ~2.23 s. The 130K prompt at 1,860 tok/s (70 s) is 9% slower
+per token than 16K, so attention is not yet dominant at that depth.
 
 **Known follow-up: the head loads 3.5x slower than the worker** (581 s vs 167 s
 for the same 128 shards). Both ranks run the same loader path (`--load-format

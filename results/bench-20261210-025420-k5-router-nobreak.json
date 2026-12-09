@@ -1,0 +1,201 @@
+{
+  "api": "http://127.0.0.1:8898",
+  "model": "baidu/ERNIE-5.5-Flash-Preview",
+  "quick": true,
+  "tag": "k5-router-nobreak",
+  "results": [
+    {
+      "pos_rate": [
+        0.706,
+        0.402,
+        0.206,
+        0.106,
+        0.046
+      ],
+      "label": "decode-greedy-C1",
+      "concurrency": 1,
+      "n": 2,
+      "wall_s": 57.9056972078979,
+      "prompt_tokens": 2049,
+      "completion_tokens": 2048,
+      "agg_tps": 35.367849775594586,
+      "per_stream_tps": 35.393533271727364,
+      "ttft_p50_ms": 745.8561254898086,
+      "ttft_p99_ms": 756.0230947122909,
+      "visible_ttft_p50_ms": 745.8561254898086,
+      "visible_ttft_p99_ms": 756.0230947122909,
+      "answer_ttft_p50_ms": 745.8561254898086,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 27.57251395023212,
+      "itl_p99_ms": 73.68774964241312,
+      "accept_pct": 29.325301204819276,
+      "accepted_per_step": 1.466265060240964,
+      "step_ms": 68.00112777846405,
+      "steps": 830.0,
+      "ttft_s_list": [
+        0.74,
+        0.76
+      ],
+      "e2e_s_list": [
+        28.18,
+        29.73
+      ],
+      "samples": [
+        ".\n What have you to confess?\"\n\n \"I'm afraid I keep a bull pup,\" I said, \"and I am weak at tolerating\n any noise, as my nerves are shaken, and I get up at all ungodly\n hours, and I am extremely lazy. I",
+        ". Anatomy.--Accurate, but unsystematic.\n 9. Literature--Sensational.--Immense. He appears to know every detail\n of every horror perpetrated in the century.\n 10. Plays the violin well.\n 11. Is an exper"
+      ]
+    },
+    {
+      "pos_rate": [
+        0.726,
+        0.456,
+        0.245,
+        0.134,
+        0.079
+      ],
+      "label": "decode-greedy-C4",
+      "concurrency": 4,
+      "n": 4,
+      "wall_s": 47.26210637507029,
+      "prompt_tokens": 2049,
+      "completion_tokens": 4096,
+      "agg_tps": 86.66562525788206,
+      "per_stream_tps": 22.612766272590104,
+      "ttft_p50_ms": 1821.5878129703924,
+      "ttft_p99_ms": 2997.762612495571,
+      "visible_ttft_p50_ms": 1821.5878129703924,
+      "visible_ttft_p99_ms": 2997.762612495571,
+      "answer_ttft_p50_ms": 1821.5878129703924,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 43.09091957869556,
+      "itl_p99_ms": 122.0995125407353,
+      "accept_pct": 32.77992277992278,
+      "accepted_per_step": 1.638996138996139,
+      "step_ms": 113.7167703939707,
+      "steps": 1554.0,
+      "ttft_s_list": [
+        0.29,
+        1.82,
+        1.82,
+        3.03
+      ],
+      "e2e_s_list": [
+        43.76,
+        44.46,
+        45.81,
+        47.26
+      ],
+      "samples": [
+        ".\n What have you to confess?\"\n\n \"I'm afraid I keep a bull pup,\" I said, \"and I am weak at tolerating\n any noise, as my nerves are all shaken, and I get up at all sorts of\n ungodly hours, and I am extr",
+        ". Anatomy.--Accurate, but unsystematic.\n 9. Sensational Literature.--Immense. He appears to know every detail\n of every horror perpetrated in the century.\n 10. Plays the violin well.\n 11. Is an expert"
+      ]
+    },
+    {
+      "pos_rate": [
+        0.923,
+        0.87,
+        0.803,
+        0.712,
+        0.625
+      ],
+      "label": "code-greedy-C1",
+      "concurrency": 1,
+      "n": 1,
+      "wall_s": 15.07402175012976,
+      "prompt_tokens": 24,
+      "completion_tokens": 1024,
+      "agg_tps": 67.93143972949258,
+      "per_stream_tps": 67.93232339469236,
+      "ttft_p50_ms": 197.6811250206083,
+      "ttft_p99_ms": 197.6811250206083,
+      "visible_ttft_p50_ms": 197.6811250206083,
+      "visible_ttft_p99_ms": 197.6811250206083,
+      "answer_ttft_p50_ms": 197.6811250206083,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 14.54168576920152,
+      "itl_p99_ms": 77.35250124940649,
+      "accept_pct": 78.65384615384616,
+      "accepted_per_step": 3.9326923076923075,
+      "step_ms": 71.72966153461903,
+      "steps": 208.0,
+      "ttft_s_list": [
+        0.2
+      ],
+      "e2e_s_list": [
+        15.07
+      ],
+      "samples": [
+        " The cache should support `get(key)` and `put(key, value)` operations, and evict the least recently used item when the capacity is exceeded. Include a `capacity` attribute and a `size` property. Provi"
+      ]
+    },
+    {
+      "pos_rate": [
+        0.784,
+        0.516,
+        0.321,
+        0.197,
+        0.111
+      ],
+      "label": "chat-C4",
+      "concurrency": 4,
+      "n": 4,
+      "wall_s": 26.096333540976048,
+      "prompt_tokens": 2073,
+      "completion_tokens": 2048,
+      "agg_tps": 78.47845739648686,
+      "per_stream_tps": 20.106319466344686,
+      "ttft_p50_ms": 4276.733958511613,
+      "ttft_p99_ms": 4277.235278857406,
+      "visible_ttft_p50_ms": 4276.7554795136675,
+      "visible_ttft_p99_ms": 4277.261015644763,
+      "answer_ttft_p50_ms": 14085.533207980916,
+      "reasoning_tokens": 247.75,
+      "tpot_p50_ms": 41.50348589432092,
+      "itl_p99_ms": 149.18116840533912,
+      "accept_pct": 38.6,
+      "accepted_per_step": 1.93,
+      "step_ms": 121.60521367036027,
+      "steps": 700.0,
+      "ttft_s_list": [
+        1.14,
+        4.28,
+        4.28,
+        4.28
+      ],
+      "e2e_s_list": [
+        24.83,
+        25.38,
+        25.59,
+        26.1
+      ],
+      "samples": [
+        "The user has pasted a chunk of text from A Study in Scarlet (Conan Doyle) \u2014 Chapter 4 \"A Visit to Europe\" / actually it's Part I, Chapter 4 \"A Bird on the Fence\" \u2014 and it cuts off mid-sentence. There'",
+        "The user has pasted a chunk of text from Conan Doyle's \"A Study in Scarlet\" \u2014 Part II, Chapter III. There's no actual instruction or question. The message is just the text. I should ask what they want"
+      ]
+    },
+    {
+      "label": "needle-32768",
+      "haystack_tokens": 32768,
+      "prompt_tokens": 32895,
+      "found": 3,
+      "needles": 3,
+      "ok": true,
+      "ttft_s": 16.152330999961123,
+      "e2e_s": 19.795088208978996,
+      "prefill_tps": 2036.5481613817335,
+      "answer": "SECRET-CODE-439563 | SECRET-CODE-258176 | SECRET-CODE-514002<|ERNIE_MASK|>amlessly.<|ERNIE_MASK|>s<|ERNIE_MASK|> |  | (Note: the trailing text above is an artif"
+    },
+    {
+      "label": "needle-65536",
+      "haystack_tokens": 65536,
+      "prompt_tokens": 65662,
+      "found": 3,
+      "needles": 3,
+      "ok": true,
+      "ttft_s": 33.18534820899367,
+      "e2e_s": 37.321246708976105,
+      "prefill_tps": 1978.6442976724504,
+      "answer": "SECRET-CODE-439563 | SECRET-CODE-258176 | SECRET-CODE-514002<|ERNIE_MASK|>n<|ERNIE_MASK|><|ERNIE_MASK|>es<|ERNIE_MASK|> |  | user | The document above contains "
+    }
+  ]
+}
