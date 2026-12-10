@@ -1,0 +1,268 @@
+{
+  "api": "http://127.0.0.1:8898",
+  "model": "baidu/ERNIE-5.5-Flash-Preview",
+  "quick": false,
+  "tag": "simple-prefill",
+  "results": [
+    {
+      "pos_rate": [
+        0.933,
+        0.733,
+        0.333,
+        0.1,
+        0.033
+      ],
+      "label": "prefill-1024",
+      "concurrency": 1,
+      "n": 3,
+      "wall_s": 4.463064500130713,
+      "prompt_tokens": 1025,
+      "completion_tokens": 96,
+      "agg_tps": 21.509884071177634,
+      "per_stream_tps": 21.69184688285927,
+      "ttft_p50_ms": 685.0225839298218,
+      "ttft_p99_ms": 920.4283829778433,
+      "visible_ttft_p50_ms": 685.0225839298218,
+      "visible_ttft_p99_ms": 920.4283829778433,
+      "answer_ttft_p50_ms": 685.0225839298218,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 23.085442221453114,
+      "itl_p99_ms": 126.27240684349096,
+      "accept_pct": 42.666666666666664,
+      "accepted_per_step": 2.1333333333333333,
+      "step_ms": 72.33438562721976,
+      "steps": 30.0,
+      "ttft_s_list": [
+        0.68,
+        0.69,
+        0.93
+      ],
+      "e2e_s_list": [
+        1.31,
+        1.51,
+        1.64
+      ],
+      "samples": [
+        " in astonishment.\n\n \"Never mind,\" said he, chuckling to himself. \"The question just now\n is about hoemoglobin. No doubt you see",
+        ".\n What have you to confess now? It's just as well for two fellows to\n know the worst of one another before they begin to live together.\"\n\n I"
+      ],
+      "prefill_tps": 1496.301033054711
+    },
+    {
+      "pos_rate": [
+        0.9,
+        0.7,
+        0.367,
+        0.133,
+        0.0
+      ],
+      "label": "prefill-4096",
+      "concurrency": 1,
+      "n": 3,
+      "wall_s": 8.402268833015114,
+      "prompt_tokens": 4097,
+      "completion_tokens": 96,
+      "agg_tps": 11.425485414461663,
+      "per_stream_tps": 11.437525579098548,
+      "ttft_p50_ms": 2099.7342499904335,
+      "ttft_p99_ms": 2165.110131376423,
+      "visible_ttft_p50_ms": 2099.7342499904335,
+      "visible_ttft_p99_ms": 2165.110131376423,
+      "answer_ttft_p50_ms": 2099.7342499904335,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 22.810668031114243,
+      "itl_p99_ms": 76.71047846088186,
+      "accept_pct": 42.0,
+      "accepted_per_step": 2.1,
+      "step_ms": 70.71307089645416,
+      "steps": 30.0,
+      "ttft_s_list": [
+        2.05,
+        2.1,
+        2.17
+      ],
+      "e2e_s_list": [
+        2.69,
+        2.81,
+        2.91
+      ],
+      "samples": [
+        " have in taking me in was past my comprehension. When\n I looked at him he had finished reading the note, and his eyes had\n assumed the vacant and",
+        ", but the old hound is the best, when all is said and done.\"\n\n \"I beg your pardon,\" said my companion. \"You are certainly much"
+      ],
+      "prefill_tps": 1951.1993005870463
+    },
+    {
+      "pos_rate": [
+        0.771,
+        0.514,
+        0.286,
+        0.086,
+        0.086
+      ],
+      "label": "prefill-16384",
+      "concurrency": 1,
+      "n": 3,
+      "wall_s": 27.434683749917895,
+      "prompt_tokens": 16385,
+      "completion_tokens": 96,
+      "agg_tps": 3.499220216099167,
+      "per_stream_tps": 3.5064184049794673,
+      "ttft_p50_ms": 8013.093959074467,
+      "ttft_p99_ms": 9011.969656683505,
+      "visible_ttft_p50_ms": 8013.093959074467,
+      "visible_ttft_p99_ms": 9011.969656683505,
+      "answer_ttft_p50_ms": 8013.093959074467,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 24.462830643319794,
+      "itl_p99_ms": 76.25028652139008,
+      "accept_pct": 34.857142857142854,
+      "accepted_per_step": 1.7428571428571429,
+      "step_ms": 67.0980497645343,
+      "steps": 35.0,
+      "ttft_s_list": [
+        7.99,
+        8.01,
+        9.03
+      ],
+      "e2e_s_list": [
+        8.75,
+        8.96,
+        9.73
+      ],
+      "samples": [
+        " chosen of the Angel Moroni.\"\n\n \"I never heard tell on him,\" said the wanderer. \"He appears to have\n chosen a powerful lot of ye",
+        " business behind me. I don't want to be\n remembered as a common cut-throat.\"\n\n The Inspector and the two detectives held a hurried consultation as to"
+      ],
+      "prefill_tps": 2044.7782197093454
+    },
+    {
+      "pos_rate": [
+        0.703,
+        0.459,
+        0.243,
+        0.135,
+        0.027
+      ],
+      "label": "prefill-32768",
+      "concurrency": 1,
+      "n": 3,
+      "wall_s": 50.84038983285427,
+      "prompt_tokens": 32769,
+      "completion_tokens": 96,
+      "agg_tps": 1.8882624683959939,
+      "per_stream_tps": 1.888963926129128,
+      "ttft_p50_ms": 15994.874458061531,
+      "ttft_p99_ms": 16325.448425584473,
+      "visible_ttft_p50_ms": 15994.874458061531,
+      "visible_ttft_p99_ms": 16325.448425584473,
+      "answer_ttft_p50_ms": 15994.874458061531,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 27.126862900331616,
+      "itl_p99_ms": 74.66437893919647,
+      "accept_pct": 31.35135135135135,
+      "accepted_per_step": 1.5675675675675675,
+      "step_ms": 69.65005339274335,
+      "steps": 37.0,
+      "ttft_s_list": [
+        15.95,
+        15.99,
+        16.33
+      ],
+      "e2e_s_list": [
+        16.49,
+        17.17,
+        17.17
+      ],
+      "samples": [
+        " scrambled off. That was how he came to leave his\n club, and also his darts, as he says in his book, which I dare say\n",
+        " day or two. To-day is Saturday,\n and I hope that by Monday we may come to a conclusion.\"\n\n \"Well, Watson,\" said Holmes when our visitor"
+      ],
+      "prefill_tps": 2048.718799632978
+    },
+    {
+      "pos_rate": [
+        0.731,
+        0.423,
+        0.154,
+        0.038,
+        0.038
+      ],
+      "label": "prefill-65536",
+      "concurrency": 1,
+      "n": 2,
+      "wall_s": 67.53725945902988,
+      "prompt_tokens": 65537,
+      "completion_tokens": 64,
+      "agg_tps": 0.9476250667059464,
+      "per_stream_tps": 0.9477664668529513,
+      "ttft_p50_ms": 32895.062333438545,
+      "ttft_p99_ms": 33070.200420320034,
+      "visible_ttft_p50_ms": 32895.062333438545,
+      "visible_ttft_p99_ms": 33070.200420320034,
+      "answer_ttft_p50_ms": 32895.062333438545,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 28.175153228784765,
+      "itl_p99_ms": 73.63980216905475,
+      "accept_pct": 27.692307692307693,
+      "accepted_per_step": 1.3846153846153846,
+      "step_ms": 67.18690385325598,
+      "steps": 26.0,
+      "ttft_s_list": [
+        32.72,
+        33.07
+      ],
+      "e2e_s_list": [
+        33.36,
+        34.18
+      ],
+      "samples": [
+        " nor could the lad open his mouth\n despite all our threats and all our persuasion. This morning a fresh\n room was given up, and we have gone before",
+        " breakfast-room I happened to meet Rachel Howells, the maid. I have\n told you that she had only recently recovered from an illness, and I\n recommended"
+      ],
+      "prefill_tps": 1992.3050862676193
+    },
+    {
+      "pos_rate": [
+        0.864,
+        0.545,
+        0.364,
+        0.182,
+        0.045
+      ],
+      "label": "prefill-130000",
+      "concurrency": 1,
+      "n": 2,
+      "wall_s": 139.44215491600335,
+      "prompt_tokens": 130001,
+      "completion_tokens": 64,
+      "agg_tps": 0.4589716792497368,
+      "per_stream_tps": 0.45897275275008825,
+      "ttft_p50_ms": 68982.10387502331,
+      "ttft_p99_ms": 69021.79203754058,
+      "visible_ttft_p50_ms": 68982.10387502331,
+      "visible_ttft_p99_ms": 69021.79203754058,
+      "answer_ttft_p50_ms": 68982.10387502331,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 23.833107518693133,
+      "itl_p99_ms": 77.07075144164264,
+      "accept_pct": 40.0,
+      "accepted_per_step": 2.0,
+      "step_ms": 71.49932255607939,
+      "steps": 22.0,
+      "ttft_s_list": [
+        68.94,
+        69.02
+      ],
+      "e2e_s_list": [
+        69.69,
+        69.75
+      ],
+      "samples": [
+        " upon his conduct. In\n short, Mr. Holmes, you would go far before you found a more dangerous\n man than Peter Carey, and I have heard",
+        " like to do the best I\n can for you in return. It's something that I know, Sir Henry, and\n perhaps I should have said it before"
+      ],
+      "prefill_tps": 1884.5612513576887
+    }
+  ]
+}

@@ -106,7 +106,30 @@ Phase 2 (in progress): decode performance for single-stream code and chat.
    its weight tensor without reading that layout. Generic Triton block-FP8
    (`LINEAR_BACKEND=triton`) is 5-7% slower than DeepGEMM.
    `results/bench-20261207-051*-k5-splitk.md`, `-k5-triton.md`, `-k5-b12x.md`.
-6. Tooling: SSH key for `user@head-node` installed (the sweep script
+6. **Prefill and lm_head A/Bs (2026-12-11), all negative or opt-in:**
+   - `NCCL_PROTO=Simple` (now a compose knob): prefill identical (1,496 /
+     1,951 / 2,045 / 2,049 / 1,992 / 1,885 tok/s), decode within noise. The
+     link is the limit, not the protocol; `LL,Simple` stays.
+   - `MAX_NUM_BATCHED_TOKENS=16384`: prefill **slower** (16K 2,052 -> 1,866,
+     130K 1,879 -> 1,731 tok/s) and KV 445K -> 234K tokens. Rejected; 8192 is
+     near the optimum.
+   - The 164 small bf16 projections at prefill (compressor, indexer) are not a
+     kernel-choice problem: isolated cuBLAS runs them at 50-80 TFLOPS; the
+     890 us in the trace is contention with concurrent streams.
+   - **FP8 `lm_head`**: measured 4.0 -> 2.0 ms per read (cuBLASLt row-wise
+     `_scaled_mm`, bf16 out) or 2.0-2.2 via deep_gemm block / per-tensor fp32
+     out; two reads per step, so ~3.6-4 ms/step (5-6%). Not enabled: e4m3
+     weights carry ~3% rms noise, which over a 4096-long dot product is ~2.5
+     rms absolute logit noise, the size of real top-k gaps; FP8 recipes keep
+     lm_head in bf16 for that reason. Implementation if wanted: a
+     `UnquantizedLinearMethod` subclass on `lm_head` that quantizes in
+     `process_weights_after_loading` and applies `torch._scaled_mm`, plus
+     `logits_processor.head_dtype = None` so `_apply_head` calls it (today
+     it takes the `head_dtype=float32` branch, `torch.mm(out_dtype=fp32)`).
+   - The draft's top-k mode (`dspark_draft_topk`) still runs the full-vocab
+     `compute_draft_logits`; it narrows only the Markov head.
+   Results: `results/bench-20261210-2345*-simple-*`, `results/bench-20261210-*-mnbt16k-prefill.md`.
+7. Tooling: SSH key for `user@head-node` installed (the sweep script
    works as designed); `IMAGE` added to `FORWARDED_VARS` so an image override
    reaches the worker; `.env.ernie.example` carries the new defaults and the
    k rationale.
@@ -166,39 +189,30 @@ Unchanged; see DEPLOY.md ("Known follow-up"). Every restart costs ~13.3 min
 
 Decode: only kernels on the per-layer critical path matter; per HCA layer
 the path is the q-projection pair (91 us), `wo_a` einsum (92), `wo_b` (79),
-router gate (39 since v0.3.4), MoE expert kernel (530). Step 68 ms at C=1.
+router gate (39 since v0.3.4), MoE expert kernel (530), plus two `lm_head`
+reads (3.3 ms each). Step 68-69 ms at C=1.
 
-1. **FP8 `lm_head`** (~2.5-3.3 ms/step, 4-5%): two 824 MB bf16 reads per
-   step; quantize at load (per-channel e4m3), A/B greedy outputs and the
-   needle tests; revert on quality loss.
+1. **FP8 `lm_head`**: the one measured 5-6% left, with a quality risk the
+   owner must accept (see item 6). Recipe there.
 2. **`wo_a` einsum and `wo_b`** (16.8 MB each at 67-78% of the ceiling, ~1.7
    ms/step headroom): need a kernel that beats DeepGEMM at 16.8 MB; split-K,
    b12x and Triton did not.
 3. **torch.compile** for the ~12 ms long tail: `compilation_config.mode` is
    `NONE` because the plugin model does not opt in; `fuse_allreduce_rms` and
    `fuse_norm_quant` need `support_torch_compile` on the plugin model and a
-   careful A/B. Note the breakable graphs it would rely on are off now.
+   careful A/B; it also relies on the piecewise graphs that are off now.
 4. Per-request k on GB10: port varlen support to the SM120 sparse-MLA builder
    and the FlashIndexer, then `enable_adaptive_verification`.
 
 Prefill (`scripts/prefill_budget.py`, budget in DEPLOY.md; 2,050 tok/s at 16K,
-1,880 at 130K, 36% dense GEMM, 18% MoE, 16% NCCL, wire-bound at 75% of the link):
+1,880 at 130K; 36% dense GEMM, 18% MoE, 16% NCCL, wire-bound):
 
-5. **NCCL protocol A/B**: all 32 MiB prefill all-reduces run `RING_LL` even
-   though `NCCL_PROTO=LL,Simple` allows both; try `NCCL_PROTO=Simple` (one
-   restart) and watch prefill (expect up to -180 ms per 4K chunk) against
-   decode's 32 us small all-reduces (expect +1-2 ms/step). Also: the second
-   QSFP port is uncabled; cabling it doubles the fabric.
-6. **`MAX_NUM_BATCHED_TOKENS=16384`** (one restart, `FORWARDED_VARS` has it):
-   every 4096-token chunk reads all 76 GB of expert weights once; doubling
-   the chunk halves that share per token (expect +~10% prefill), at ~5 GB
-   less KV (440K -> ~330K tokens per node). Check the profile peak fits.
-7. Prefill router gate and the 164 small bf16 projections use cuBLAS wmma
-   kernels (3 ms and 0.9 ms per layer); a proper bf16 GEMM path for
-   M=4096 (deep_gemm bf16 or a Triton GEMM with fp32 accumulate) is worth
-   ~100 ms per 4K chunk (4%), without the bf16-logit rounding of
-   `F.linear(...).float()`.
-8. Loader experiments (DEPLOY.md "Known follow-up"); every restart costs 13 min.
+5. **Cable the second QSFP port**: the fabric is the only prefill item that
+   is a pure hardware fix (16% of the chunk on one 200 Gbit/s link; protocol
+   and chunk size are settled, see item 6).
+6. MoE W4A8 at prefill runs at ~24% of FP4 peak (407 ms per 4K chunk); that
+   is b12x kernel work.
+7. Loader experiments (DEPLOY.md "Known follow-up"); every restart costs 13 min.
 
 ## Risks
 

@@ -104,7 +104,7 @@ medium and high.
 | --- | --- | --- |
 | `GPU_MEMORY_UTILIZATION` | `0.8776` | Verified 2026-11-30: 19.45 GiB KV per node (391,552 tokens, 2.99x at 131K) with no OOM during CUDA-graph capture. vLLM 0.32 profiles CUDA-graph memory before sizing the KV cache, so 0.86 now behaves like 0.8424 on older releases (15.02 GiB, 341,418 tokens). Lower to 0.86 or 0.85 on OOM. |
 | `MAX_MODEL_LEN` | `131072` | tedngai reached 400000 at 0.85 with `MAX_NUM_SEQS=3`. |
-| `MAX_NUM_SEQS` / `MAX_NUM_BATCHED_TOKENS` | `8` / `8192` | Peak activation memory scales with the batched-token budget; 16384 roughly doubles the 5.4 GiB profiling peak. |
+| `MAX_NUM_SEQS` / `MAX_NUM_BATCHED_TOKENS` | `8` / `8192` | 16384 measured **slower** for prefill (16K 2,052 -> 1,866 tok/s, 130K 1,879 -> 1,731) and cut the KV cache from 445K to 234K tokens per node (2026-12-11); 8192 is near the optimum. |
 | `NUM_SPEC_TOKENS` | `5` | DSpark draft block (the draft was trained with block size 7). One verify step costs about `54 + 3.1 k` ms at C=1 whatever the acceptance is (k=3: 62, k=5: 70, k=7: 75 ms). The per-position acceptance does not depend on k (measured 2026-12-01, `results/bench-*-k3b/k5/k7b.md`): greedy code keeps ~0.30 at position 7, prose and thinking fall to ~0.02 after position 4. So code wants k=7 (+4% over k=5), prose and chat want k=3 (+4-10% over k=5), and k=5 is the single compromise (also tedngai's finding). Change it per deployment; there is no per-request k on GB10 (see HANDOFF.md). |
 | `ENABLE_DSPARK` / `ENABLE_FLASHINDEXER` | `1` / `1` | Set to `0` to disable. |
 | `LINEAR_BACKEND` | empty | `--linear-backend` for the FP8 dense projections. Empty = vLLM auto, which picks DeepGEMM on GB10. `b12x` (native SM120 block-FP8 GEMM) measured equal to DeepGEMM at k=5: dense family 26.2 vs 25.1 ms/step, code C=1 step 69.8 vs 70-73 ms (`results/bench-20261207-033200-k5-b12x.md`). Both are latency-bound at M<=8 on the small-N projections. Patch 10 makes vLLM fall back to the automatic order per layer (the N=1600 fused q/kv projection is not 128-aligned) and keeps the grouped-BMM `wo_a` on DeepGEMM. |
@@ -112,6 +112,7 @@ medium and high.
 | `SAFETENSORS_PREFETCH_THREADS` | empty | `--safetensors-prefetch-num-threads`; empty = vLLM default (1). Loader experiment for the slow head, see below. |
 | `TORCH_PROFILER_DIR` | `/root/.cache/ernie55/profile` | Enables `POST /start_profile` and `/stop_profile` (`scripts/profile-ernie.sh`); no cost until a session starts. Must sit inside `CACHE_DIR`; empty disables the endpoints. |
 | `NCCL_DEBUG` | `WARN` | Set to `INFO` once and confirm `via NET/IB` in `scripts/logs-ernie.sh`. |
+| `NCCL_PROTO` | `LL,Simple` | All-reduce protocol set. `Simple` measured identical prefill and noise-level decode differences (2026-12-11): the 200 Gbit/s link is the limit, not the protocol. |
 | `READY_TIMEOUT_S` | `1800` | Launcher wait for `/v1/models`. |
 | `VLLM_USE_BREAKABLE_CUDAGRAPH` | `0` | vLLM 0.32 auto-enables its "breakable" piecewise CUDA graphs unless this is set; with the bf16 router gate of image v0.3.4 they segfault in `cudaGraphLaunch` on the small prefill-tail batches (the 9-token tail of a 16K prompt), with the cuBLAS kernel and with the Triton kernel alike. 0 keeps FULL decode graphs and runs prefill batches under ~96 tokens eager (+8 ms TTFT on a 24-token prompt). |
 

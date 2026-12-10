@@ -1,0 +1,132 @@
+{
+  "api": "http://127.0.0.1:8898",
+  "model": "baidu/ERNIE-5.5-Flash-Preview",
+  "quick": true,
+  "tag": "simple-decode",
+  "results": [
+    {
+      "pos_rate": [
+        0.729,
+        0.515,
+        0.36,
+        0.28,
+        0.231
+      ],
+      "label": "decode-greedy-C1",
+      "concurrency": 1,
+      "n": 2,
+      "wall_s": 47.98371404199861,
+      "prompt_tokens": 2049,
+      "completion_tokens": 2048,
+      "agg_tps": 42.68114798715771,
+      "per_stream_tps": 42.886290925649305,
+      "ttft_p50_ms": 749.0047084866092,
+      "ttft_p99_ms": 769.6134552848525,
+      "visible_ttft_p50_ms": 749.0047084866092,
+      "visible_ttft_p99_ms": 769.6134552848525,
+      "answer_ttft_p50_ms": 749.0047084866092,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 22.72007150089829,
+      "itl_p99_ms": 79.06520066549997,
+      "accept_pct": 42.31003039513678,
+      "accepted_per_step": 2.115501519756839,
+      "step_ms": 70.78441729003266,
+      "steps": 658.0,
+      "ttft_s_list": [
+        0.73,
+        0.77
+      ],
+      "e2e_s_list": [
+        22.33,
+        25.65
+      ],
+      "samples": [
+        ".\n What have you to confess now? It's just as well for two fellows to\n know the worst of one another before they begin to live together.\"\n\n I laughed at this cross-examination. \"I keep a bull pup,\" I ",
+        ". Anatomy.--Accurate, but unsystematic.\n 9. Sensational Literature.--Immense. He appears to know every detail\n of every horror perpetrated in the century.\n 10. Plays the violin well.\n 11. Is an expert"
+      ]
+    },
+    {
+      "pos_rate": [
+        0.721,
+        0.445,
+        0.248,
+        0.133,
+        0.064
+      ],
+      "label": "decode-greedy-C4",
+      "concurrency": 4,
+      "n": 4,
+      "wall_s": 51.57425354095176,
+      "prompt_tokens": 2049,
+      "completion_tokens": 4096,
+      "agg_tps": 79.41947229052249,
+      "per_stream_tps": 22.733674063082667,
+      "ttft_p50_ms": 1865.0693750241771,
+      "ttft_p99_ms": 2925.54391129408,
+      "visible_ttft_p50_ms": 1865.0693750241771,
+      "visible_ttft_p99_ms": 2925.54391129408,
+      "answer_ttft_p50_ms": 1865.0693750241771,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 42.84256622664091,
+      "itl_p99_ms": 130.83243293687698,
+      "accept_pct": 32.224346717654555,
+      "accepted_per_step": 1.6112173358827278,
+      "step_ms": 111.87125164470861,
+      "steps": 1569.0,
+      "ttft_s_list": [
+        0.3,
+        1.86,
+        1.87,
+        2.96
+      ],
+      "e2e_s_list": [
+        38.34,
+        44.24,
+        48.24,
+        51.57
+      ],
+      "samples": [
+        ".\n What have you to confess now? It's just as well for two fellows to\n know the worst of one another before they begin to live together.\"\n\n \"I am afraid of the cry of a cat, and of people who jump up ",
+        ". Anatomy.--Accurate, but unsystematic.\n 9. Sensational Literature.--Immense. He appears to know every detail\n of every horror perpetrated in the century.\n 10. Plays the violin well.\n 11. Is an expert"
+      ]
+    },
+    {
+      "pos_rate": [
+        0.87,
+        0.765,
+        0.668,
+        0.571,
+        0.441
+      ],
+      "label": "code-greedy-C1",
+      "concurrency": 1,
+      "n": 1,
+      "wall_s": 17.47436537500471,
+      "prompt_tokens": 24,
+      "completion_tokens": 1024,
+      "agg_tps": 58.60012527062798,
+      "per_stream_tps": 58.60114628543025,
+      "ttft_p50_ms": 220.6812088843435,
+      "ttft_p99_ms": 220.6812088843435,
+      "visible_ttft_p50_ms": 220.6812088843435,
+      "visible_ttft_p99_ms": 220.6812088843435,
+      "answer_ttft_p50_ms": 220.6812088843435,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 16.865473810514164,
+      "itl_p99_ms": 77.73077268851921,
+      "accept_pct": 66.30252100840336,
+      "accepted_per_step": 3.3151260504201683,
+      "step_ms": 72.77664539242878,
+      "steps": 238.0,
+      "ttft_s_list": [
+        0.22
+      ],
+      "e2e_s_list": [
+        17.47
+      ],
+      "samples": [
+        " The cache should support the following operations:\n\n- `get(key)`: Return the value associated with the key if it exists, otherwise return `None`.\n- `put(key, value)`: Insert or update the key-value p"
+      ]
+    }
+  ]
+}
