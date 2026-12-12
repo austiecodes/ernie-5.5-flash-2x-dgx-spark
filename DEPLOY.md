@@ -124,21 +124,24 @@ batch of the k=7 speculator (multiples of 8 up to `MAX_NUM_SEQS * 8`), so
 the plugin model does not opt into torch.compile, so the engine runs eager kernels
 under CUDA graphs.
 
-## Measured on dgx0 + dgx1 (2026-12-01, Xdd v0.3.0 patch set, vLLM 0.32.0, k=5)
+## Measured on dgx0 + dgx1 (2026-12-12, image v0.3.6-gb10, vLLM 0.32.0, k=5)
+
+Quick matrix on v0.3.6; the 2026-12-01 full matrix on v0.3.0 is in HANDOFF.md
+side by side with the v0.3.4 and v0.3.6 quick runs.
 
 | Metric | Value |
 | --- | --- |
 | Cold start to `/v1/models` (empty JIT cache) | ~20 min (TileLang + FlashInfer SM120 JIT ~10 min) |
-| Warm start to `/v1/models` (JIT cache present) | 13.0-13.5 min: head loads 128 shards in ~580 s, worker in ~170 s; CUDA graphs ~30 s; profile, KV cache and warmup ~40 s |
+| Warm start to `/v1/models` (JIT cache present) | 13.3 min: head loads 128 shards in ~580 s, worker in ~170 s; CUDA graphs ~30 s; profile, KV cache and warmup ~40 s |
 | Weights per node | 80.51 GiB (main model, then the DSpark draft in a second pass) |
 | KV cache per node at `0.8776` | 19.45 GiB = 391,552 tokens (2.99x at 131K context); at `0.86`: 15.02 GiB = 341,418 tokens |
 | NCCL transport | `Using network IB`, `via NET/IB/0` and `NET/IB/1`, 4 channels, 2 HCAs |
-| Greedy decode, 1024 tokens, code prompt, C=1 | 65.0 tok/s, 4.7 tokens/step (74% draft acceptance), 72 ms/step; quick runs range 58-65 |
-| Greedy decode, code prompt, C=4 | 132 tok/s aggregate (34.5 per stream), 4.6 tokens/step, 132 ms/step |
+| Greedy decode, 1024 tokens, code prompt, C=1 | 62-68 tok/s, 4.7 tokens/step (74% draft acceptance), 72 ms/step; quick runs range 58-65 |
+| Greedy decode, code prompt, C=4 | 132 tok/s aggregate (34.5 per stream), 4.6 tokens/step, 132 ms/step (2026-12-01) |
 | Greedy decode, 2048 in / 1024 out, corpus text, C=1 / C=2 / C=4 / C=8 | 39.2 / 53.0 / 82.2 / 119.7 tok/s aggregate (40.7 / 27.6 / 23.8 / 16.4 per stream); 2.8 tokens/step at C=1, 71 ms/step |
 | Sampled (T=0.6, top_p 0.95), corpus text, C=1 / C=2 / C=4 / C=8 | 35.7 / 58.1 / 77.2 / 119.4 tok/s aggregate |
-| Prefill, corpus text, C=1, 1K / 4K / 16K / 32K / 64K / 130K | 1,330 / 1,950 / 2,050 / 2,040 / 1,970 / 1,860 tok/s; 130K prompt TTFT 70 s |
-| Chat, thinking on, 2048 in / 512 out, C=4 / C=8 | 76.1 / 116.0 tok/s aggregate; first `reasoning` delta 1.9 s (C=4) or 1.5 s (C=8), first `content` after ~300 thinking tokens (12-14 s) |
+| Prefill, corpus text, C=1, 1K / 4K / 16K / 32K / 64K / 130K | 1,586 / 2,024 / 2,065 / 2,060 / 1,981 / 1,897 tok/s; 130K prompt TTFT 68.5 s |
+| Chat, thinking on, 2048 in / 512 out, C=4 / C=8 | 81.1 / 116.0 tok/s aggregate; first `reasoning` delta 1.9 s (C=4) or 1.5 s (C=8), first `content` after ~300 thinking tokens (12-14 s) |
 | Needle, 3 pass phrases at 32K / 64K / 130K | 3/3 found at every depth; TTFT 16.4 / 33.7 / 70.4 s |
 | Chat smoke test | correct, `reasoning` populated |
 
@@ -152,7 +155,9 @@ outliers (22% and 84%), not k effects: the k sweep (`results/bench-*-k3b.md`,
 `-k5.md`, `-k7b.md`) puts k=7 about 4% ahead of k=5 on code and 4-10% behind
 on prose and chat.
 
-The bench numbers come from `results/bench-20261201-020701-k5-v030-full.md`.
+The bench numbers come from `results/bench-20261212-140158-v036.md` and
+`results/bench-20261212-*-v036-prefill.md` (full matrix on v0.3.0:
+`results/bench-20261201-020701-k5-v030-full.md`).
 Xdd's reference on the same patch set at k=7: 66.75 tok/s C=1 greedy, 17.14 GiB KV.
 
 ### Where a decode step goes (torch profiler, 2026-12-01, k=5, code prompt)
@@ -167,9 +172,9 @@ wall, 79 ms of GPU time because of concurrent streams):
 | dense FP8 GEMM `deep_gemm sm120_fp8_fp4_gemm_1d1d` (attention projections, `fc1/fc2_latent_proj`, shared expert) | 388 | 65 us | 25.1 ms | 32% | ~3.6 GB of weights per step per rank. The 16.8 MB projections run at ~287 GB/s (LPDDR5X ceiling); the 4-8 MB ones with N=2048 run at 39 us, ~110-215 GB/s, too few CTAs to hide latency. At the ceiling the family would take ~13 ms. |
 | MoE expert GEMM `b12x MoEDynamicKernelSitu` (MXFP4) | 42 | 528 us | 22.3 ms | 28% | Scales with the distinct experts touched (k=7: 635 us); at the ceiling. TinyDecode is used only for M<=3 (patch 7). |
 | `lm_head` GEMV `cutlass::Kernel2` bf16 wmma, 3.3 ms each | 2 | | 6.6 ms | 8% | 824 MB of bf16 `lm_head` per rank read twice per step: once for the verify rows, once for the draft rows. This is the "cutlass tail" of the earlier budget, not the indexer. |
-| NCCL all-reduce RING_LL over RoCE | 173 | 31 us | 5.3 ms | 7% | 2 per layer + 2 per draft step. |
+| NCCL all-reduce RING_LL over RoCE | 140 | 39 us | 5.5 ms | 7% | Per HCA layer: VHA post-mix (96 KB), `wo_b` (48 KB), one merged MoE routed+shared (72 KB, patch 12); plus the draft layers and embeddings. Steady state 22-25 us for 48 KB is the NCCL floor on this link; the 39 us average is rank-0 skew, periodic stalls and graph-launch wake-ups (HANDOFF.md item 8). |
 | indexer `wq_b` GEMM (bf16 wmma, [8192x1024], aux stream) | 42 | 65 us | 2.7 ms | 4% | ~260 GB/s; overlaps the attention path. |
-| router gate GEMM (bf16 split-K Triton GEMV since v0.3.4; was a 118 us fp32 cuBLAS Gemv) | 42 | 39 us | 1.6 ms | 2% | Runs in parallel with `fc1_latent_proj` (66 us) and is the longer one, so ~2.5 ms/step is exposed. A bf16 weight (65 us cuBLAS `out_dtype` GEMM) segfaults under the piecewise graphs for batches under 16 tokens; a Triton GEMV is the safe route (HANDOFF.md). |
+| router gate GEMM (bf16 split-K Triton GEMV since v0.3.4; was a 118 us fp32 cuBLAS Gemv) | 45 | 55 us | 2.5 ms | 3% | Runs in parallel with `fc1_latent_proj` (66 us) and is the longer one, so ~2.5 ms/step is exposed. A bf16 weight (65 us cuBLAS `out_dtype` GEMM) segfaults under the piecewise graphs for batches under 16 tokens; a Triton GEMV is the safe route (HANDOFF.md). |
 | per-token FP8 quant, sparse MLA, mHC mixers, `situ_and_mul`, Markov head, elementwise, embedding | | | ~11 ms | 14% | many 2-25 us kernels |
 
 Step time is a function of k alone (`54 + 3.1 k` ms at C=1); acceptance is a

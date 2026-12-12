@@ -26,6 +26,10 @@ Applies 9 surgical, mathematically lossless SM121 adaptations & optimizations:
      keeps larger batches (it segfaults under piecewise graphs for sub-16 batches).
  12. MoE runner: the routed-latent and shared-expert outputs go through one 72 KB all-reduce instead of two
      back-to-back ones (24 + 48 KB; 28 us against 46 us on the RoCE link, 45 layers per step).
+ 13. Prefill mHC stack (M>=768, hc_mult=4 on family 120): installs `patches/mhc_prefill_triton.py` into
+     `vllm.model_executor.kernels.mhc`, fusing `mhc_post` + `hc_prenorm_gemm` (tf32x3 tensor-core accumulation,
+     eliminating the 134 MB residual_cur DRAM re-read at M=4096 and DeepGEMM TF32 latency spikes), replacing
+     `mhc_pre_big_fuse_with_norm` with a register-resident Triton kernel, and accelerating standalone `mhc_post`.
 """
 from __future__ import annotations
 
@@ -1427,6 +1431,225 @@ def patch_moe_fused_allreduce(vllm_root: Path) -> None:
     print("[OK] moe_runner.py: one all-reduce for the routed and shared MoE outputs")
 
 
+def patch_mhc_prefill_triton(vllm_root: Path, ernie_root: Path) -> None:
+    src = Path(__file__).resolve().parent / "mhc_prefill_triton.py"
+    dst = vllm_root / "model_executor/kernels/mhc/mhc_prefill_triton.py"
+    text = src.read_text(encoding="utf-8")
+    if not dst.exists() or dst.read_text(encoding="utf-8") != text:
+        dst.write_text(text, encoding="utf-8")
+        print("[OK] kernels/mhc/mhc_prefill_triton.py installed")
+    else:
+        print("[skip] kernels/mhc/mhc_prefill_triton.py already up to date")
+
+    tl_path = vllm_root / "model_executor/kernels/mhc/tilelang.py"
+    ts = tl_path.read_text(encoding="utf-8")
+    if "mhc_prefill_triton" in ts:
+        print("[skip] kernels/mhc/tilelang.py already dispatches mhc_post_triton")
+    else:
+        old_post = '''def mhc_post_tilelang(
+    x: torch.Tensor,
+    residual: torch.Tensor,
+    post_layer_mix: torch.Tensor,
+    comb_res_mix: torch.Tensor,
+) -> torch.Tensor:
+    from vllm.model_executor.kernels.mhc.tilelang_kernels import (
+        _MHC_POST_TILELANG_KERNEL,
+    )
+
+    out = torch.empty_like(residual)
+    _MHC_POST_TILELANG_KERNEL(
+        comb_res_mix,
+        residual,
+        post_layer_mix.squeeze(-1),
+        x,
+        out,
+        residual.shape[-2],
+        residual.shape[-1],
+    )
+    return out'''
+
+        new_post = '''def mhc_post_tilelang(
+    x: torch.Tensor,
+    residual: torch.Tensor,
+    post_layer_mix: torch.Tensor,
+    comb_res_mix: torch.Tensor,
+) -> torch.Tensor:
+    from vllm.model_executor.kernels.mhc import mhc_prefill_triton
+    from vllm.model_executor.kernels.mhc.tilelang_kernels import (
+        _MHC_POST_TILELANG_KERNEL,
+    )
+
+    out = torch.empty_like(residual)
+    hc_mult = residual.shape[-2]
+    hidden_size = residual.shape[-1]
+    res_flat = residual.view(-1, hc_mult, hidden_size)
+    num_tokens = res_flat.shape[0]
+    if (
+        residual.dtype == torch.bfloat16
+        and x.dtype == torch.bfloat16
+        and post_layer_mix.dtype == torch.float32
+        and comb_res_mix.dtype == torch.float32
+        and mhc_prefill_triton.can_use_post_triton(
+            num_tokens, hc_mult, hidden_size, residual.device
+        )
+    ):
+        mhc_prefill_triton.mhc_post_triton(
+            comb_res_mix.reshape(num_tokens, hc_mult, hc_mult),
+            res_flat,
+            post_layer_mix.reshape(num_tokens, hc_mult),
+            x.reshape(num_tokens, hidden_size),
+            out.view(num_tokens, hc_mult, hidden_size),
+        )
+        return out
+    _MHC_POST_TILELANG_KERNEL(
+        comb_res_mix,
+        residual,
+        post_layer_mix.squeeze(-1),
+        x,
+        out,
+        hc_mult,
+        hidden_size,
+    )
+    return out'''
+        assert ts.count(old_post) == 1, (
+            "kernels/mhc/tilelang.py mhc_post_tilelang anchor missing"
+        )
+        tl_path.write_text(ts.replace(old_post, new_post, 1), encoding="utf-8")
+        print("[OK] kernels/mhc/tilelang.py: mhc_post_tilelang dispatches Triton for M>=768 on family 120")
+
+    mhc_path = ernie_root / "models/ernie5_5/mhc.py"
+    ms = mhc_path.read_text(encoding="utf-8")
+    if "mhc_prefill_triton" in ms:
+        print("[skip] ernie5_5/mhc.py already dispatches mhc_prefill_triton")
+    else:
+        old_else = '''    else:
+        residual_cur = torch.empty_like(residual_flat)
+        _MHC_POST_TILELANG_KERNEL(
+            comb_res_mix_flat,
+            residual_flat,
+            post_layer_mix_flat,
+            x_flat,
+            residual_cur,
+            residual.shape[-2],
+            residual.shape[-1],
+        )
+        gemm_out_mul, gemm_out_sqrsum = _hc_prenorm_gemm_outputs(
+            residual_cur.view(num_tokens, hc_mult * hidden_size),
+            fn,
+            hidden_size=hidden_size,
+            hc_mult=hc_mult,
+        )
+        _MHC_PRE_BIG_FUSE_TILELANG_KERNEL(
+            gemm_out_mul,
+            gemm_out_sqrsum,
+            hc_scale,
+            hc_base,
+            residual_cur,
+            post_mix_cur,
+            comb_mix_cur,
+            layer_input_cur,
+            rms_eps,
+            hc_pre_eps,
+            hc_sinkhorn_eps,
+            hc_post_mult_value,
+            sinkhorn_repeat,
+            norm_weight=norm_weight,
+            norm_eps=norm_eps,
+        )'''
+
+        new_else = '''    else:
+        from vllm.model_executor.kernels.mhc import mhc_prefill_triton
+
+        residual_cur = torch.empty_like(residual_flat)
+        if mhc_prefill_triton.can_use_prefill_triton(
+            num_tokens, hc_mult, hidden_size, residual_flat.device
+        ):
+            gemm_out_mul, gemm_out_sqrsum = (
+                mhc_prefill_triton.mhc_post_prenorm_gemm_triton(
+                    comb_res_mix_flat,
+                    residual_flat,
+                    post_layer_mix_flat,
+                    x_flat,
+                    fn,
+                    residual_cur,
+                )
+            )
+            if norm_weight is not None:
+                mhc_prefill_triton.mhc_pre_big_fuse_with_norm_triton(
+                    gemm_out_mul,
+                    gemm_out_sqrsum,
+                    hc_scale,
+                    hc_base,
+                    residual_cur,
+                    post_mix_cur,
+                    comb_mix_cur,
+                    layer_input_cur,
+                    norm_weight,
+                    rms_eps,
+                    hc_pre_eps,
+                    hc_sinkhorn_eps,
+                    hc_post_mult_value,
+                    sinkhorn_repeat,
+                    norm_eps,
+                )
+            else:
+                _MHC_PRE_BIG_FUSE_TILELANG_KERNEL(
+                    gemm_out_mul,
+                    gemm_out_sqrsum,
+                    hc_scale,
+                    hc_base,
+                    residual_cur,
+                    post_mix_cur,
+                    comb_mix_cur,
+                    layer_input_cur,
+                    rms_eps,
+                    hc_pre_eps,
+                    hc_sinkhorn_eps,
+                    hc_post_mult_value,
+                    sinkhorn_repeat,
+                    norm_weight=norm_weight,
+                    norm_eps=norm_eps,
+                )
+        else:
+            _MHC_POST_TILELANG_KERNEL(
+                comb_res_mix_flat,
+                residual_flat,
+                post_layer_mix_flat,
+                x_flat,
+                residual_cur,
+                residual.shape[-2],
+                residual.shape[-1],
+            )
+            gemm_out_mul, gemm_out_sqrsum = _hc_prenorm_gemm_outputs(
+                residual_cur.view(num_tokens, hc_mult * hidden_size),
+                fn,
+                hidden_size=hidden_size,
+                hc_mult=hc_mult,
+            )
+            _MHC_PRE_BIG_FUSE_TILELANG_KERNEL(
+                gemm_out_mul,
+                gemm_out_sqrsum,
+                hc_scale,
+                hc_base,
+                residual_cur,
+                post_mix_cur,
+                comb_mix_cur,
+                layer_input_cur,
+                rms_eps,
+                hc_pre_eps,
+                hc_sinkhorn_eps,
+                hc_post_mult_value,
+                sinkhorn_repeat,
+                norm_weight=norm_weight,
+                norm_eps=norm_eps,
+            )'''
+        assert ms.count(old_else) == 1, (
+            "ernie5_5/mhc.py mhc_fused_post_pre_tilelang else anchor missing"
+        )
+        mhc_path.write_text(ms.replace(old_else, new_else, 1), encoding="utf-8")
+        print("[OK] ernie5_5/mhc.py: mhc_fused_post_pre_tilelang fused Triton path enabled for M>=768 on family 120")
+
+
 def verify_bytecode_compilation(vllm_root: Path, ernie_root: Path) -> None:
     import b12x
 
@@ -1436,12 +1659,15 @@ def verify_bytecode_compilation(vllm_root: Path, ernie_root: Path) -> None:
         ernie_root / "models/ernie5_5/nvidia/flashindexer.py",
         ernie_root / "models/ernie5_5/nvidia/model.py",
         ernie_root / "models/ernie5_5/nvidia/dspark.py",
+        ernie_root / "models/ernie5_5/mhc.py",
         ernie_root / "models/ernie5_5/patches.py",
         b_root / "moe/_shared/kernels/situ.py",
         b_root / "moe/_shared/kernels/tiny_decode.py",
         b_root / "moe/fused_moe/_impl.py",
         vllm_root / "config/speculative.py",
         vllm_root / "model_executor/kernels/linear/__init__.py",
+        vllm_root / "model_executor/kernels/mhc/mhc_prefill_triton.py",
+        vllm_root / "model_executor/kernels/mhc/tilelang.py",
         vllm_root / "model_executor/layers/quantization/fp8.py",
         vllm_root / "model_executor/layers/fused_moe/router/router_gemm_triton.py",
         vllm_root / "model_executor/layers/fused_moe/router/gate_linear.py",
@@ -1468,6 +1694,7 @@ def main() -> None:
     patch_linear_backend_per_layer_fallback(vllm_root)
     patch_router_gate_triton(vllm_root, ernie_root)
     patch_moe_fused_allreduce(vllm_root)
+    patch_mhc_prefill_triton(vllm_root, ernie_root)
     verify_bytecode_compilation(vllm_root, ernie_root)
 
 

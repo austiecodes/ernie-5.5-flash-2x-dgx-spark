@@ -2,7 +2,7 @@
 
 Date: 2026-12-01. Repo state: see `git log` on `main`; the deployment subset
 (compose, env, scripts, patches) is on dgx0 in `~/ernie-5.5-flash-2x-dgx-spark/`.
-Service runs image `ernie55-dual-spark:v0.3.4-gb10` with `NUM_SPEC_TOKENS=5` and
+Service runs image `ernie55-dual-spark:v0.3.6-gb10` with `NUM_SPEC_TOKENS=5` and
 `VLLM_USE_BREAKABLE_CUDAGRAPH=0`
 on `http://127.0.0.1:8898/v1`, model `baidu/ERNIE-5.5-Flash-Preview`,
 thinking in the `reasoning` field.
@@ -17,8 +17,9 @@ Phase 2 (in progress): decode performance for single-stream code and chat.
 - dgx0 (head, rank 0, `10.0.0.1`, also the desktop node) + dgx1 (worker, rank 1,
   `10.0.0.2`), GB10 / SM121, 121 GiB unified memory each, ConnectX-7 RoCEv2.
 - vLLM 0.32.0 + Baidu `vLLM-ERNIE` plugin (`ba322a5`) + Xdd-xund v0.3.0 SM121
-  patch set plus two of ours (#10 `--linear-backend` fallbacks, #11 router gate),
-  eleven patches (`patches/patch_gb10_ernie55.py`).
+  patch set plus four of ours (#10 `--linear-backend` fallbacks, #11 router gate,
+  #12 fused MoE all-reduce, #13 mHC prefill kernels), thirteen patches
+  (`patches/patch_gb10_ernie55.py`).
 - DSpark speculative decoding (3-layer block draft, trained block size 7),
   k=5, FlashIndexer on, TP=2 over NCCL (RING_LL).
 - Model: 43 layers (36 HCA + 6 DSA sparse-attention, layer 0 dense), 512
@@ -182,31 +183,58 @@ Phase 2 (in progress): decode performance for single-stream code and chat.
      not built. First gate: a 2-rank DevX loopback of GPU MMIO to the UAR.
    - Actionable now: the routed-latent and shared-expert all-reduces are
      back-to-back; one 72 KB all-reduce costs 28 us against 46 us for the
-     pair. Patch 12 fuses them (image v0.3.5-gb10, built, not yet run).
-9. Tooling: SSH key for `user@head-node` installed (the sweep script
+     pair. Patch 12 fuses them. Verified on v0.3.6: all-reduces per step
+   185 -> 140, NCCL 7.5 -> 5.5 ms/step (the merged one absorbed the bursts),
+   decode step 69.0 -> 67.7 ms (prose C=1), 70.7 -> 69.7 (code C=1), chat C=4
+   121.6 -> 116.0. `results/bench-20261212-140158-v036.md`.
+9. **mHC prefill kernels (2026-12-12, subagent).** Patch 13
+   (`patches/mhc_prefill_triton.py`, installed into
+   `vllm/model_executor/kernels/mhc/`, dispatched from `mhc_post_tilelang` and
+   the plugin's `mhc_fused_post_pre_tilelang` for M >= 768, hc_mult 4, family
+   120). The old prefill path wrote `residual_cur` (134 MB at 4K) and re-read
+   it twice: `mhc_post_tilelang` (207-223 GB/s), DeepGEMM's
+   `sm120_tf32_hc_prenorm_gemm` (33 CTAs, 5.7 TFLOP/s, 4-8 ms spikes in the
+   live trace) and `mhc_pre_big_fuse_with_norm_tilelang` (96 threads, 3
+   CTAs/SM, 195 GB/s). New: one Triton kernel fuses post-mix and the prenorm
+   GEMM (`tf32x3`, one pass over `residual_cur`), and a register-resident
+   kernel for the pre-norm RMS (ERNIE's `1/(sqrt(mean)+eps)` form kept).
+   Isolated on dgx1 at M=4096: post+prenorm 1.90 -> 1.41 ms, pre-norm 0.87 ->
+   0.72 ms, combined 2.79 -> 2.13 ms (1.31x, 214-219 GB/s against the chip's
+   229 GB/s copy ceiling); M=8192 5.49 -> 4.23 ms. Numerics vs the old path
+   at M=4096: `res_cur` bit-identical, GEMM output 5.5e-6 vs FP64 (old
+   2.2e-3), mixes 1e-7 (old 1e-4), layer input 99.997% exact bf16 (old
+   99.29%). Expected ~56-60 ms per 4K chunk (2.5%), up to 6% with the spikes
+   gone; M <= 512 paths untouched. Verified on v0.3.6: the two new kernels
+   run 82 x 1.50 + 82 x 0.72 ms per 4K chunk in the engine (186 ms against
+   ~290 ms for the three old ones); prefill TTFT 4K 2,058 -> 2,025 ms, 16K
+   7,986 -> 7,934, 130K 69.2 -> 68.5 s, 1K 690 -> 646 ms, i.e. 1-2% (the
+   per-layer saving is ~0.7 ms x 43). Needles 3/3 at 32K/64K/130K.
+   `results/bench-20261212-*-v036-prefill.md`.
+   The subagent also left `docs/optimization-report.md` (Chinese, untracked)
+   and `.artideck/` in the working tree; HANDOFF.md remains the source of truth.
+10. Tooling: SSH key for `user@head-node` installed (the sweep script
    works as designed); `IMAGE` added to `FORWARDED_VARS` so an image override
    reaches the worker; `.env.ernie.example` carries the new defaults and the
    k rationale.
 
-## Verified numbers (k=5; full matrix 2026-12-01 on v0.3.0, quick A/B 2026-12-10 on v0.3.4)
+## Verified numbers (k=5; full matrix 2026-12-01 on v0.3.0, quick A/Bs on v0.3.4 / v0.3.6)
 
-| Metric | v0.3.0 full matrix | v0.3.4 quick (breakable graphs off) |
-| --- | --- | --- |
-| Warm start to `/v1/models` | 13.0-13.5 min | 13.3 min |
-| KV cache per node | 391,552 tokens (11-30) / 440-445K (12-07+) | 445,352 tokens |
-| Greedy code prompt, C=1 | 65.0 tok/s, 72 ms/step | 66-68 tok/s, 71.7 ms/step |
-| Greedy corpus text, C=1 / C=4 | 39.2 / 82.2 tok/s aggregate; 71 / 116 ms/step | 35-37 / 87 tok/s (acceptance varied); 68.0 / 113.7 ms/step |
-| Chat (thinking on), C=4 | 76.1 tok/s aggregate | 78.5 tok/s aggregate |
-| Prefill, C=1, 1K / 4K / 16K / 32K / 64K / 130K | 1,330 / 1,950 / 2,050 / 2,040 / 1,970 / 1,860 tok/s | 1,485 / 1,990 / 2,052 / 2,053 / 1,992 / 1,879 tok/s |
-| Needle, 3 pass phrases, 32K / 64K / 130K | 3/3 | 3/3 |
-| 24-token prompt TTFT (piecewise graph / eager) | 190 ms | 198 ms |
+| Metric | v0.3.0 full matrix | v0.3.4 quick | v0.3.6 quick (serving) |
+| --- | --- | --- | --- |
+| Warm start to `/v1/models` | 13.0-13.5 min | 13.3 min | 13.3 min |
+| KV cache per node | 391,552 tokens (11-30) / 440-445K (12-07+) | 445,352 tokens | 445K tokens |
+| Greedy code prompt, C=1 | 65.0 tok/s, 72 ms/step | 66-68 tok/s, 71.7 ms/step | 62-68 tok/s, 69.7 ms/step |
+| Greedy corpus text, C=1 / C=4 | 39.2 / 82.2 tok/s; 71 / 116 ms/step | 35-37 / 87 tok/s; 68.0 / 113.7 ms/step | 35-44 / 87 tok/s; 67.7 / 116.6 ms/step |
+| Chat (thinking on), C=4 | 76.1 tok/s aggregate | 78.5 tok/s aggregate | 81.1 tok/s aggregate (116 ms/step) |
+| Prefill, C=1, 1K / 4K / 16K / 32K / 64K / 130K | 1,330 / 1,950 / 2,050 / 2,040 / 1,970 / 1,860 tok/s | 1,485 / 1,990 / 2,052 / 2,053 / 1,992 / 1,879 tok/s | 1,586 / 2,024 / 2,065 / 2,060 / 1,981 / 1,897 tok/s |
+| Needle, 3 pass phrases, 32K / 64K / 130K | 3/3 | 3/3 | 3/3 |
+| All-reduces per decode step | 185 | 185 | 140 (NCCL 5.5 ms/step) |
 
 Raw tables: `results/bench-20261201-020701-k5-v030-full.md` (full matrix),
-`results/bench-20261210-025020-k5-router-nobreak-prefill.md` and
-`results/bench-20261210-025420-k5-router-nobreak.md` (v0.3.4), the backend
-A/B `results/bench-20261207-*` (deep_gemm base, b12x, triton, split-K), the k
-sweep `results/bench-2026*-*k7b/k5/k3b.md`, the full k=7 matrix on v0.3.0
-`results/bench-20261129-214538.md`.
+`results/bench-20261212-140158-v036.md` and `results/bench-20261212-*-v036-prefill.md`
+(v0.3.6), `results/bench-20261210-*-k5-router*` (v0.3.4), the backend A/B
+`results/bench-20261207-*`, the k sweep `results/bench-2026*-*k7b/k5/k3b.md`, the
+full k=7 matrix on v0.3.0 `results/bench-20261129-214538.md`.
 
 ## Open question: the head loads 3.5x slower than the worker
 
@@ -241,20 +269,15 @@ Unchanged; see DEPLOY.md ("Known follow-up"). Every restart costs ~13.3 min
 
 ## Next (phase 2), decode and prefill
 
-Decode: 68-69 ms per step at C=1. Backbone ~54 ms (per HCA layer: q-proj
-pair 91 us, `wo_a` einsum 92, `wo_b` 79, router gate 39, MoE 530, four
-all-reduces ~110), tail ~13 ms (verify lm_head 3.9, draft 3.4, draft
-lm_head 4.0, Markov 1.3).
+Decode: 67.7 ms per step at C=1 (v0.3.6). Backbone ~53 ms, tail ~13 ms
+(verify lm_head 3.9, draft 3.4, draft lm_head 4.0, Markov 1.3).
 
 1. **Rank-0 skew** (~1.0-1.5 ms/step of peer wait): dgx0 is ~1.4 ms/step
    slower in every kernel category and stalls ~9 ms twice per 40 steps.
-   Try dgx0 headless (stop gdm: `sudo systemctl stop gdm`, or
-   `systemctl set-default multi-user.target`) and re-profile both ranks.
+   Try dgx0 headless (stop gdm) and re-profile both ranks.
 2. **Graph-launch stalls** (~1.1 ms/step on rank 0): the first NCCL kernel
-   of each CUDA graph waits 0.5-0.75 ms (host-staged proxy wake-up). Options
-   are a persistent-polling proxy (NCCL has no knob; a custom extension
-   would) or fewer graphs.
-3. **FP8 `lm_head`** (5-6%, quality risk, recipe in item 6 above).
+   of each CUDA graph waits 0.5-0.75 ms (host-staged proxy wake-up).
+3. **FP8 `lm_head`** (5-6%, quality risk, recipe in item 6 of "Done").
 4. **Custom one-shot all-reduce** (DevX/ATS C++ extension, ~2 ms/step on
    the remaining 140 all-reduces): start with the 2-rank DevX loopback gate.
 5. **`wo_a`/`wo_b`** (~1.7 ms headroom): a DeepGEMM config issue
@@ -262,22 +285,19 @@ lm_head 4.0, Markov 1.3).
 6. Per-request k on GB10: port varlen support to the SM120 sparse-MLA
    builder and the FlashIndexer, then `enable_adaptive_verification`.
 
-Prefill (`scripts/prefill_budget.py`; 2,050 tok/s at 16K, 1,880 at 130K):
+Prefill (`scripts/prefill_budget.py`; 2,065 tok/s at 16K, 1,897 at 130K):
 
-7. **mHC stack** (~100 ms per 4K chunk, 4%): TileLang/Triton work in the
-   plugin (in progress 2026-12-12, see the subagent's notes).
-8. **Cable the second QSFP port**: 16% of the chunk is the all-reduce on
+7. **Cable the second QSFP port**: 16% of the chunk is the all-reduce on
    one 200 Gbit/s link; protocol and chunk size are settled.
-9. MoE W4A8 at prefill runs at ~24% of FP4 peak (407 ms per 4K chunk);
+8. MoE W4A8 at prefill runs at ~24% of FP4 peak (370 ms per 4K chunk);
    b12x kernel work.
-10. Loader experiments (DEPLOY.md "Known follow-up"); every restart costs 13 min.
+9. Loader experiments (DEPLOY.md "Known follow-up"); every restart costs 13 min.
 
 ## Risks
 
-- Images on both nodes: `v0.3.4-gb10` (serving), `v0.3.2-gb10` and `v0.3.0-gb10`
-  (fallbacks, bf16 gate absent, breakable graphs safe). `v0.3.1` and `v0.3.3`
-  are deleted. `v0.3.5-gb10` (adds the fused MoE all-reduce, patch 12) is
-  built on dgx0 and not yet synced or run.
+- Images on both nodes: `v0.3.6-gb10` (patches 12 + 13), `v0.3.4-gb10`,
+  `v0.3.2-gb10` and `v0.3.0-gb10` (fallbacks). `v0.3.1`, `v0.3.3`, `v0.3.5`
+  are deleted.
 - Do not re-enable `VLLM_USE_BREAKABLE_CUDAGRAPH` with image v0.3.4 or later: the
   piecewise graphs die in `cudaGraphLaunch` on the 9-token prefill tail with
   the bf16 router gate (and did so with the cuBLAS kernel too). Any kernel

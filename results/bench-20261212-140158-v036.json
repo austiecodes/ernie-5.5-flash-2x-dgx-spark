@@ -1,0 +1,177 @@
+{
+  "api": "http://127.0.0.1:8898",
+  "model": "baidu/ERNIE-5.5-Flash-Preview",
+  "quick": true,
+  "tag": "v036",
+  "results": [
+    {
+      "pos_rate": [
+        0.711,
+        0.445,
+        0.236,
+        0.101,
+        0.04
+      ],
+      "label": "decode-greedy-C1",
+      "concurrency": 1,
+      "n": 2,
+      "wall_s": 57.7412632079795,
+      "prompt_tokens": 2049,
+      "completion_tokens": 2048,
+      "agg_tps": 35.468569376864245,
+      "per_stream_tps": 35.533149761099104,
+      "ttft_p50_ms": 1544.4120620377362,
+      "ttft_p99_ms": 1902.112164022401,
+      "visible_ttft_p50_ms": 1544.4120620377362,
+      "visible_ttft_p99_ms": 1902.112164022401,
+      "answer_ttft_p50_ms": 1544.4120620377362,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 26.711585451593898,
+      "itl_p99_ms": 73.10027664527297,
+      "accept_pct": 30.65512978986403,
+      "accepted_per_step": 1.5327564894932015,
+      "step_ms": 67.65394139717664,
+      "steps": 809.0,
+      "ttft_s_list": [
+        1.18,
+        1.91
+      ],
+      "e2e_s_list": [
+        27.64,
+        30.1
+      ],
+      "samples": [
+        ".\n What have you to confess?\"\n\n \"I'm kept at rather a standstill,\" I answered, \"I've got a bulldog,\n and I do smoke in the strongest, and I use the gas-stick when I am\n nervous, and sometimes I throw ",
+        ". Anatomy.--Accurate, but unsystematic.\n 9. Sensational Literature.--Immense. He appears to know every detail\n of every horror perpetrated in the century.\n 10. Plays the violin well.\n 11. Is an expert"
+      ]
+    },
+    {
+      "pos_rate": [
+        0.749,
+        0.489,
+        0.284,
+        0.16,
+        0.086
+      ],
+      "label": "decode-greedy-C4",
+      "concurrency": 4,
+      "n": 4,
+      "wall_s": 46.91161995893344,
+      "prompt_tokens": 2049,
+      "completion_tokens": 4096,
+      "agg_tps": 87.31312207051577,
+      "per_stream_tps": 24.333478489207653,
+      "ttft_p50_ms": 1807.6910419622436,
+      "ttft_p99_ms": 2842.5004754797556,
+      "visible_ttft_p50_ms": 1807.6910419622436,
+      "visible_ttft_p99_ms": 2842.5004754797556,
+      "answer_ttft_p50_ms": 1807.6910419622436,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 42.134486680840375,
+      "itl_p99_ms": 123.9101498387754,
+      "accept_pct": 35.35449020931803,
+      "accepted_per_step": 1.7677245104659014,
+      "step_ms": 116.61665152246097,
+      "steps": 1481.0,
+      "ttft_s_list": [
+        0.31,
+        1.81,
+        1.81,
+        2.87
+      ],
+      "e2e_s_list": [
+        33.68,
+        44.14,
+        46.75,
+        46.91
+      ],
+      "samples": [
+        ".\n What have you to confess now? It's just as well for two fellows to\n know the worst of one another before they begin to live together.\"\n\n \"I am afraid that I keep a bull pup,\" I said. \"I am also wea",
+        ". Anatomy.--Accurate, but unsystematic.\n 9. Sensational Literature.--Immense. He appears to know every detail\n of every horror perpetrated in the century.\n 10. Plays the violin well.\n 11. Is an expert"
+      ]
+    },
+    {
+      "pos_rate": [
+        0.89,
+        0.758,
+        0.653,
+        0.559,
+        0.475
+      ],
+      "label": "code-greedy-C1",
+      "concurrency": 1,
+      "n": 1,
+      "wall_s": 16.66239874996245,
+      "prompt_tokens": 24,
+      "completion_tokens": 1024,
+      "agg_tps": 61.455737278061946,
+      "per_stream_tps": 61.45677539404422,
+      "ttft_p50_ms": 203.53016699664295,
+      "ttft_p99_ms": 203.53016699664295,
+      "visible_ttft_p50_ms": 203.53016699664295,
+      "visible_ttft_p99_ms": 203.53016699664295,
+      "answer_ttft_p50_ms": 203.53016699664295,
+      "reasoning_tokens": 0,
+      "tpot_p50_ms": 16.088550464265623,
+      "itl_p99_ms": 76.41036704881118,
+      "accept_pct": 66.69491525423729,
+      "accepted_per_step": 3.3347457627118646,
+      "step_ms": 69.73977595315142,
+      "steps": 236.0,
+      "ttft_s_list": [
+        0.2
+      ],
+      "e2e_s_list": [
+        16.66
+      ],
+      "samples": [
+        " The cache should support `get` and `put` operations, and the least recently used item should be evicted when the cache reaches its capacity. Include a `main` function that demonstrates the cache usag"
+      ]
+    },
+    {
+      "pos_rate": [
+        0.782,
+        0.551,
+        0.374,
+        0.265,
+        0.155
+      ],
+      "label": "chat-C4",
+      "concurrency": 4,
+      "n": 4,
+      "wall_s": 25.253379041096196,
+      "prompt_tokens": 2073,
+      "completion_tokens": 2048,
+      "agg_tps": 81.09805807243373,
+      "per_stream_tps": 21.364774982490243,
+      "ttft_p50_ms": 4930.290416465141,
+      "ttft_p99_ms": 4932.426371760666,
+      "visible_ttft_p50_ms": 4931.108895456418,
+      "visible_ttft_p99_ms": 4933.211339497939,
+      "answer_ttft_p50_ms": 18652.19504199922,
+      "reasoning_tokens": 362,
+      "tpot_p50_ms": 37.07988657820022,
+      "itl_p99_ms": 138.34034226136282,
+      "accept_pct": 42.55707762557078,
+      "accepted_per_step": 2.127853881278539,
+      "step_ms": 115.98046715099156,
+      "steps": 657.0,
+      "ttft_s_list": [
+        1.11,
+        4.93,
+        4.93,
+        4.93
+      ],
+      "e2e_s_list": [
+        22.97,
+        23.48,
+        24.28,
+        25.25
+      ],
+      "samples": [
+        "The user has pasted a chunk of text from Arthur Conan Doyle's \"A Study in Scarlet\" (Part II, Chapter 2) and it cuts off mid-sentence. There's no actual question or instruction. The earlier \"instructio",
+        "The user has pasted a chunk of text from A Study in Scarlet (Conan Doyle) \u2014 Chapter III, \"John Ferrier Talks With The Prophet.\" There's no explicit instruction. The message just contains the text. Wha"
+      ]
+    }
+  ]
+}
