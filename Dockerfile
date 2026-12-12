@@ -69,20 +69,20 @@ RUN export http_proxy="${HTTP_PROXY}" https_proxy="${HTTPS_PROXY}" no_proxy="${N
     && git -C /opt/vLLM-ERNIE checkout FETCH_HEAD \
     && python3 -m pip install --no-cache-dir --no-build-isolation --no-deps -e /opt/vLLM-ERNIE
 
-# 4. Apply the eleven SM121 adaptation and speed patches; the script aborts when an anchor
+# 4. Apply the twelve SM121 adaptation and speed patches; the script aborts when an anchor
 #    is missing and byte-compiles every patched file.
 COPY patches/patch_gb10_ernie55.py /opt/vLLM-ERNIE/patch_gb10_ernie55.py
 COPY patches/router_gemm_triton.py /opt/vLLM-ERNIE/router_gemm_triton.py
 RUN python3 /opt/vLLM-ERNIE/patch_gb10_ernie55.py
 
 LABEL org.opencontainers.image.title="ernie55-dual-spark" \
-      org.opencontainers.image.version="0.3.4-gb10" \
+      org.opencontainers.image.version="0.3.5-gb10" \
       org.opencontainers.image.licenses="Apache-2.0" \
       ai.ernie.vllm_version="0.32.0" \
       ai.ernie.vllm_ernie_commit="${VLLM_ERNIE_COMMIT}" \
       ai.ernie.arch="arm64-gb10-sm121" \
       ai.ernie.patches="source:Xdd-xund/ERNIE-5.5-Flash-2x-DGX-Spark@71a66d4"
 
-ENV VLLM_IMAGE_TAG=ernie55-dual-spark:v0.3.4-gb10
+ENV VLLM_IMAGE_TAG=ernie55-dual-spark:v0.3.5-gb10
 
 ENTRYPOINT ["vllm", "serve"]

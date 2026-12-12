@@ -24,6 +24,8 @@ Applies 9 surgical, mathematically lossless SM121 adaptations & optimizations:
  11. MoE router gate: `GateLinear` keeps the checkpoint's bf16 weight and M<=16 batches run a split-K Triton
      GEMV (`patches/router_gemm_triton.py`, 39 us instead of the 120 us fp32 Gemv at decode); cuBLAS `out_dtype`
      keeps larger batches (it segfaults under piecewise graphs for sub-16 batches).
+ 12. MoE runner: the routed-latent and shared-expert outputs go through one 72 KB all-reduce instead of two
+     back-to-back ones (24 + 48 KB; 28 us against 46 us on the RoCE link, 45 layers per step).
 """
 from __future__ import annotations
 
@@ -1340,6 +1342,91 @@ def patch_router_gate_triton(vllm_root: Path, ernie_root: Path) -> None:
         print("[skip] nvidia/moe.py gate already bfloat16")
 
 
+def patch_moe_fused_allreduce(vllm_root: Path) -> None:
+    # vLLM's MoE runner reduces the routed latent output (24 KB at decode) and the
+    # shared-expert output (48 KB) in two back-to-back all-reduces per layer. On the
+    # 200 Gbit/s RoCE link one 72 KB all-reduce costs 28 us against 46 us for the
+    # pair (standalone NCCL 2.30, CUDA graph), and the second one absorbs every
+    # burst; 45 layers per decode step. The element-wise sums are unchanged.
+    path = vllm_root / "model_executor/layers/fused_moe/runner/moe_runner.py"
+    s = path.read_text(encoding="utf-8")
+    if "_reduce_routed_before_transform" in s:
+        print("[skip] moe_runner.py already fuses the routed and shared all-reduces")
+        return
+    old_def = """    def _maybe_reduce_routed_output_before_transform(
+        self,
+        fused_output: torch.Tensor,
+        fused_output_is_reduced: bool,
+    ) -> tuple[torch.Tensor, bool]:
+"""
+    new_def = """    def _reduce_routed_before_transform(self, fused_output_is_reduced: bool) -> bool:
+        # Whether _maybe_reduce_routed_output_before_transform reduces.
+        return (
+            self.routed_output_transform is not None
+            and not getattr(self.routed_output_transform, "reduce_commutative", False)
+            and not self.moe_config.is_sequence_parallel
+            and (self.moe_config.tp_size > 1 or self.moe_config.ep_size > 1)
+            and not fused_output_is_reduced
+        )
+
+    def _maybe_reduce_routed_output_before_transform(
+        self,
+        fused_output: torch.Tensor,
+        fused_output_is_reduced: bool,
+    ) -> tuple[torch.Tensor, bool]:
+"""
+    assert s.count(old_def) == 1, "moe_runner.py _maybe_reduce_routed_output_before_transform anchor missing"
+    s = s.replace(old_def, new_def, 1)
+    old_call = """        # Latent routed output has to be reduced before output transform,
+        # because the transform may include non-linear normalization.
+        fused_output, fused_output_is_reduced = (
+            self._maybe_reduce_routed_output_before_transform(
+                fused_output,
+                fused_output_is_reduced,
+            )
+        )
+
+        # If routed output is already reduced, reduce shared to match.
+        # See note above re: the two all-reduce points.
+        shared_output = self._maybe_reduce_shared_expert_output(
+            shared_output, fused_output_is_reduced
+        )
+"""
+    new_call = """        # Latent routed output has to be reduced before output transform,
+        # because the transform may include non-linear normalization.
+        if (
+            shared_output is not None
+            and self._reduce_routed_before_transform(fused_output_is_reduced)
+        ):
+            # Both partials are reduced here regardless: one all-reduce over
+            # their concatenation instead of two back-to-back collectives.
+            latent_dim = fused_output.shape[-1]
+            combined = tensor_model_parallel_all_reduce(
+                torch.cat((fused_output, shared_output), dim=-1)
+            )
+            fused_output = combined[..., :latent_dim].contiguous()
+            shared_output = combined[..., latent_dim:].contiguous()
+            fused_output_is_reduced = True
+        else:
+            fused_output, fused_output_is_reduced = (
+                self._maybe_reduce_routed_output_before_transform(
+                    fused_output,
+                    fused_output_is_reduced,
+                )
+            )
+
+            # If routed output is already reduced, reduce shared to match.
+            # See note above re: the two all-reduce points.
+            shared_output = self._maybe_reduce_shared_expert_output(
+                shared_output, fused_output_is_reduced
+            )
+"""
+    assert s.count(old_call) == 1, "moe_runner.py reduce call-site anchor missing"
+    s = s.replace(old_call, new_call, 1)
+    path.write_text(s, encoding="utf-8")
+    print("[OK] moe_runner.py: one all-reduce for the routed and shared MoE outputs")
+
+
 def verify_bytecode_compilation(vllm_root: Path, ernie_root: Path) -> None:
     import b12x
 
@@ -1358,6 +1445,7 @@ def verify_bytecode_compilation(vllm_root: Path, ernie_root: Path) -> None:
         vllm_root / "model_executor/layers/quantization/fp8.py",
         vllm_root / "model_executor/layers/fused_moe/router/router_gemm_triton.py",
         vllm_root / "model_executor/layers/fused_moe/router/gate_linear.py",
+        vllm_root / "model_executor/layers/fused_moe/runner/moe_runner.py",
         vllm_root / "v1/worker/gpu/spec_decode/dspark/speculator.py",
         vllm_root / "model_executor/model_loader/weight_utils.py",
         vllm_root / "distributed/device_communicators/shm_broadcast.py",
@@ -1379,6 +1467,7 @@ def main() -> None:
     patch_dspark_topk_markov_and_multimax(vllm_root, ernie_root)
     patch_linear_backend_per_layer_fallback(vllm_root)
     patch_router_gate_triton(vllm_root, ernie_root)
+    patch_moe_fused_allreduce(vllm_root)
     verify_bytecode_compilation(vllm_root, ernie_root)
 
 

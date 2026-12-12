@@ -154,7 +154,36 @@ Phase 2 (in progress): decode performance for single-stream code and chat.
    - Prefill mHC stack (`mhc_post` 1.38 ms, `mhc_pre` 0.87 ms, TF32
      `hc_prenorm_gemm` 0.64 ms per layer at M=4096): ~100 ms per 4K chunk
      of headroom (4%), TileLang/Triton work in the plugin (`mhc_kernels.py`).
-8. Tooling: SSH key for `user@head-node` installed (the sweep script
+8. **All-reduce diagnosis (2026-12-12, subagent, paired rank traces +
+   standalone NCCL 2.30.7 on the same link).** 185 all-reduces per decode
+   step = 7.5 ms (rank 0) / 8.2 ms (rank 1) of a 68 ms step. Per HCA layer
+   there are four: VHA post-mix (96 KB, `attention.py` VHAPostMix), `wo_b`
+   (48 KB), MoE routed latent (24 KB) and MoE shared expert (48 KB)
+   (`vllm/.../fused_moe/runner/moe_runner.py`), plus one each for the target
+   and draft embeddings and layer 0's dense MLP. Findings:
+   - Steady state is at the NCCL floor: in-engine `min(d0, d1)` per call is
+     22.6 us at 48 KB; standalone NCCL in a CUDA graph is 25 us back-to-back
+     and 25 us isolated. The protocol is not the problem; no NCCL knob helps
+     48 KB without hurting the 32 MiB prefill all-reduces (swept: channels,
+     HCAs, QPs, proto, algo, buffers).
+   - The 40 us average is: rank-0 compute skew (rank 0 is ~1.4 ms/step
+     slower in every kernel category; rank 1 waits ~1.8 ms), two ~9 ms
+     rank-0 stalls per 40 steps that trigger burst waves (the second MoE
+     all-reduce 22 -> 105 us), and a 0.5-0.75 ms stall at the first NCCL
+     kernel of every CUDA-graph launch (2 graphs per step; NCCL uses
+     host-staged proxy threads here because GPUDirect RDMA is disabled).
+     Idle GPU clocks are identical on both nodes (2405/2411 MHz); dgx0
+     also runs the GNOME desktop, which takes GPU time slices.
+   - GB10 has no GDR / peermem / dmabuf (`GPU_DIRECT_RDMA_SUPPORTED=0`),
+     but its unified memory is ATS-mapped: `cudaHostAllocMapped` memory
+     registers with `ibv_reg_mr` and is GPU-coherent, and the ConnectX-7
+     UAR maps into the GPU via `cudaHostRegister`. A GPU-polled one-shot
+     2-rank all-reduce (~10-14 us) is plausible as a DevX C++ extension;
+     not built. First gate: a 2-rank DevX loopback of GPU MMIO to the UAR.
+   - Actionable now: the routed-latent and shared-expert all-reduces are
+     back-to-back; one 72 KB all-reduce costs 28 us against 46 us for the
+     pair. Patch 12 fuses them (image v0.3.5-gb10, built, not yet run).
+9. Tooling: SSH key for `user@head-node` installed (the sweep script
    works as designed); `IMAGE` added to `FORWARDED_VARS` so an image override
    reaches the worker; `.env.ernie.example` carries the new defaults and the
    k rationale.
@@ -212,39 +241,44 @@ Unchanged; see DEPLOY.md ("Known follow-up"). Every restart costs ~13.3 min
 
 ## Next (phase 2), decode and prefill
 
-Decode: only kernels on the per-layer critical path matter; per HCA layer
-the path is the q-projection pair (91 us), `wo_a` einsum (92), `wo_b` (79),
-router gate (39 since v0.3.4), MoE expert kernel (530), plus two `lm_head`
-reads (3.3 ms each). Step 68-69 ms at C=1.
+Decode: 68-69 ms per step at C=1. Backbone ~54 ms (per HCA layer: q-proj
+pair 91 us, `wo_a` einsum 92, `wo_b` 79, router gate 39, MoE 530, four
+all-reduces ~110), tail ~13 ms (verify lm_head 3.9, draft 3.4, draft
+lm_head 4.0, Markov 1.3).
 
-1. **FP8 `lm_head`**: the one measured 5-6% left, with a quality risk the
-   owner must accept (see item 6). Recipe there.
-2. **`wo_a` einsum and `wo_b`** (16.8 MB each at 67-78% of the ceiling, ~1.7
-   ms/step headroom): need a kernel that beats DeepGEMM at 16.8 MB; split-K,
-   b12x and Triton did not.
-3. **torch.compile** for the ~12 ms long tail: `compilation_config.mode` is
-   `NONE` because the plugin model does not opt in; `fuse_allreduce_rms` and
-   `fuse_norm_quant` need `support_torch_compile` on the plugin model and a
-   careful A/B; it also relies on the piecewise graphs that are off now.
-4. Per-request k on GB10: port varlen support to the SM120 sparse-MLA builder
-   and the FlashIndexer, then `enable_adaptive_verification`.
+1. **Rank-0 skew** (~1.0-1.5 ms/step of peer wait): dgx0 is ~1.4 ms/step
+   slower in every kernel category and stalls ~9 ms twice per 40 steps.
+   Try dgx0 headless (stop gdm: `sudo systemctl stop gdm`, or
+   `systemctl set-default multi-user.target`) and re-profile both ranks.
+2. **Graph-launch stalls** (~1.1 ms/step on rank 0): the first NCCL kernel
+   of each CUDA graph waits 0.5-0.75 ms (host-staged proxy wake-up). Options
+   are a persistent-polling proxy (NCCL has no knob; a custom extension
+   would) or fewer graphs.
+3. **FP8 `lm_head`** (5-6%, quality risk, recipe in item 6 above).
+4. **Custom one-shot all-reduce** (DevX/ATS C++ extension, ~2 ms/step on
+   the remaining 140 all-reduces): start with the 2-rank DevX loopback gate.
+5. **`wo_a`/`wo_b`** (~1.7 ms headroom): a DeepGEMM config issue
+   (`sm120_dispatch.hpp`); Triton tops out 20% below its best config.
+6. Per-request k on GB10: port varlen support to the SM120 sparse-MLA
+   builder and the FlashIndexer, then `enable_adaptive_verification`.
 
-Prefill (`scripts/prefill_budget.py`, budget in DEPLOY.md; 2,050 tok/s at 16K,
-1,880 at 130K; 36% dense GEMM, 18% MoE, 16% NCCL, wire-bound):
+Prefill (`scripts/prefill_budget.py`; 2,050 tok/s at 16K, 1,880 at 130K):
 
-5. **Cable the second QSFP port**: the fabric is the only prefill item that
-   is a pure hardware fix (16% of the chunk on one 200 Gbit/s link; protocol
-   and chunk size are settled, see item 6).
-6. MoE W4A8 at prefill runs at ~24% of FP4 peak (407 ms per 4K chunk); that
-   is b12x kernel work.
-7. Loader experiments (DEPLOY.md "Known follow-up"); every restart costs 13 min.
+7. **mHC stack** (~100 ms per 4K chunk, 4%): TileLang/Triton work in the
+   plugin (in progress 2026-12-12, see the subagent's notes).
+8. **Cable the second QSFP port**: 16% of the chunk is the all-reduce on
+   one 200 Gbit/s link; protocol and chunk size are settled.
+9. MoE W4A8 at prefill runs at ~24% of FP4 peak (407 ms per 4K chunk);
+   b12x kernel work.
+10. Loader experiments (DEPLOY.md "Known follow-up"); every restart costs 13 min.
 
 ## Risks
 
 - Images on both nodes: `v0.3.4-gb10` (serving), `v0.3.2-gb10` and `v0.3.0-gb10`
   (fallbacks, bf16 gate absent, breakable graphs safe). `v0.3.1` and `v0.3.3`
-  are deleted.
-- Do not re-enable `VLLM_USE_BREAKABLE_CUDAGRAPH` with image v0.3.4: the
+  are deleted. `v0.3.5-gb10` (adds the fused MoE all-reduce, patch 12) is
+  built on dgx0 and not yet synced or run.
+- Do not re-enable `VLLM_USE_BREAKABLE_CUDAGRAPH` with image v0.3.4 or later: the
   piecewise graphs die in `cudaGraphLaunch` on the 9-token prefill tail with
   the bf16 router gate (and did so with the cuBLAS kernel too). Any kernel
   change must be tested with a 3-token, a 9-token and a 16K prompt; the
