@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Per-decode-step kernel budget of a vLLM torch-profiler trace, plus the kernel
 sequence in front of the MoE router (the ``_split_sigmoid_sum_kernel`` entry).
+A decode step has 45 MoE kernels (42 target + 3 draft); the first window also
+holds the prefill and is skipped. For the post-backbone order (lm_head, sampler,
+draft, Markov) use tail_budget.py.
 
 Usage: python3 step_budget.py TRACE.json.gz
 """
@@ -12,7 +15,7 @@ import json
 import re
 import sys
 
-MOE_LAYERS = 42
+MOE_PER_STEP = 45  # 42 target MoE layers + the DSpark draft's 3 (it reuses full decoder layers)
 
 
 def short(name: str) -> str:
@@ -27,8 +30,8 @@ def main(path: str) -> None:
         key=lambda e: e["ts"],
     )
     moe = [e for e in kernels if "MoEDynamicKernelSitu" in e["name"]]
-    forwards = round(len(moe) / MOE_LAYERS)
-    bounds = [moe[i * MOE_LAYERS]["ts"] for i in range(forwards)] + [kernels[-1]["ts"] + kernels[-1]["dur"]]
+    forwards = round(len(moe) / MOE_PER_STEP)
+    bounds = [moe[i * MOE_PER_STEP]["ts"] for i in range(forwards)] + [kernels[-1]["ts"] + kernels[-1]["dur"]]
     per_step = collections.defaultdict(lambda: [0, 0.0])
     variants = collections.defaultdict(lambda: [0, 0.0])
     for s in range(1, forwards):

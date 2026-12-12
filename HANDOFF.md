@@ -129,7 +129,32 @@ Phase 2 (in progress): decode performance for single-stream code and chat.
    - The draft's top-k mode (`dspark_draft_topk`) still runs the full-vocab
      `compute_draft_logits`; it narrows only the Markov head.
    Results: `results/bench-20261210-2345*-simple-*`, `results/bench-20261210-*-mnbt16k-prefill.md`.
-7. Tooling: SSH key for `user@head-node` installed (the sweep script
+7. **Kernel-level survey (2026-12-12), with the step's real order.** The
+   decode step runs: backbone (42 MoE layers, ~1.35 ms each) -> verify
+   lm_head GEMV (3.9 ms) -> logits all-gather -> rejection sampler -> draft
+   embedding + 3 draft MoE layers (3.4 ms, ~290 GB/s) -> draft lm_head GEMV
+   (4.0 ms) -> all-gather -> Markov loop (5 x 250 us) -> next step. The two
+   lm_head reads cannot be fused: the draft takes the freshly sampled token
+   as input, so it runs after the sampler, which needs the verify logits.
+   Every tail kernel is at the bandwidth ceiling; only the lm_head dtype
+   moves it. Note: the step has **45 MoE kernels** (42 + 3 draft), so the
+   per-step numbers in `step_budget.py` tables are ~7% low (`scripts/
+   tail_budget.py` uses the lm_head GEMVs as step boundaries).
+   - Triton split-K GEMV (`scripts/kernels/`, `scripts/sweep_gemv.py`):
+     ceiling ~233 GB/s at 16.8 MB over every tile shape (72 us), 37 us at
+     8.4 MB, 21 us at 4.2 MB. DeepGEMM's 59 us (285 GB/s) for the same
+     bytes uses TMA pipelining Triton does not match; its 79 us (wo_b) and
+     92 us (wo_a einsum) are config choices in `sm120_dispatch.hpp`. Wiring
+     the Triton kernel into those two would gain ~1 ms/step and need private
+     weight copies (DeepGEMM requantizes in place). Not done.
+   - All-reduce backends on GB10: `NCCL_SYMM_MEM` needs capability >= 9.0/
+     10.0, FlashInfer all-reduce needs world_size >= 4, custom collectives
+     need MNNVL; PYNCCL is the only option. A one-shot verbs all-reduce for
+     2 ranks would be a C++ extension (~2.5 ms/step potential).
+   - Prefill mHC stack (`mhc_post` 1.38 ms, `mhc_pre` 0.87 ms, TF32
+     `hc_prenorm_gemm` 0.64 ms per layer at M=4096): ~100 ms per 4K chunk
+     of headroom (4%), TileLang/Triton work in the plugin (`mhc_kernels.py`).
+8. Tooling: SSH key for `user@head-node` installed (the sweep script
    works as designed); `IMAGE` added to `FORWARDED_VARS` so an image override
    reaches the worker; `.env.ernie.example` carries the new defaults and the
    k rationale.
